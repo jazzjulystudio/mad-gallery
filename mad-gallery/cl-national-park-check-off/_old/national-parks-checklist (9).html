@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>National Parks Checklist</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pine-900:#152a20;
+    --pine-800:#1f3b2c;
+    --pine-700:#2b4d3a;
+    --pine-600:#3a6349;
+    --paper:#f2ead4;
+    --paper-dim:#e7dcbe;
+    --paper-line:#d8c9a3;
+    --panel-bg:#e2e8dc;
+    --panel-line:#aebc9e;
+    --panel-hover:#cdd9c0;
+    --rust:#a35a2f;
+    --rust-dark:#823f1e;
+    --gold:#c69a35;
+    --ink:#23231d;
+    --muted:#6d6552;
+    --unvisited-pin:#8a5a34;
+    --visited-pin:#1657c4;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'Public Sans', system-ui, sans-serif;
+    background:var(--pine-900);
+    color:var(--ink);
+    overflow:hidden;
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    background:var(--pine-900);
+    color:var(--paper);
+    padding:14px 22px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:16px;
+    border-bottom:3px solid var(--rust);
+    flex-shrink:0;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    min-width:0;
+  }
+  .brand .arrow{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:38px;height:38px;
+    background:var(--rust);
+    color:var(--paper);
+    border-radius:50%;
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:17px;
+    flex-shrink:0;
+  }
+  .brand-text{
+    display:flex;
+    align-items:baseline;
+    gap:12px;
+    min-width:0;
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:26px;
+    letter-spacing:0.2px;
+    margin:0;
+    flex-shrink:0;
+  }
+  .subtitle{
+    font-size:15px;
+    font-weight:600;
+    color:var(--paper-dim);
+    opacity:0.9;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .header-stats{
+    display:flex;
+    align-items:center;
+    gap:24px;
+    flex-wrap:wrap;
+  }
+  .header-legend{
+    display:flex;
+    gap:14px;
+    font-size:12px;
+    color:var(--paper-dim);
+  }
+  .progress-wrap{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .progress-track{
+    width:160px;
+    height:10px;
+    background:rgba(242,234,212,0.18);
+    border-radius:6px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background:var(--gold);
+    width:0%;
+    transition:width .4s ease;
+  }
+  .progress-count{
+    font-family:'Fraunces', serif;
+    font-size:26px;
+    font-weight:700;
+    letter-spacing:0.2px;
+    white-space:nowrap;
+    color:var(--gold);
+    text-shadow:0 0 18px rgba(198,154,53,0.35);
+  }
+  .progress-count span{color:var(--gold);}
+  .progress-count .visited-label{
+    font-family:'Public Sans', sans-serif;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:0.4px;
+    color:var(--paper-dim);
+    display:block;
+    margin-top:1px;
+  }
+
+  /* ---------- Sort bar ---------- */
+  .sort-bar{
+    background:var(--pine-800);
+    padding:8px 22px;
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    flex-shrink:0;
+    border-bottom:1px solid var(--pine-700);
+  }
+  .sort-label{
+    font-size:11.5px;
+    color:var(--paper-dim);
+    opacity:0.8;
+  }
+  .sort-buttons{
+    display:flex;
+    gap:6px;
+  }
+  .sort-btn{
+    font-family:'Public Sans', sans-serif;
+    font-size:12px;
+    font-weight:600;
+    color:var(--paper-dim);
+    background:transparent;
+    border:1px solid rgba(242,234,212,0.3);
+    padding:4px 12px;
+    border-radius:14px;
+    cursor:pointer;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .sort-btn:hover{border-color:var(--gold);}
+  .sort-btn.active{
+    background:var(--gold);
+    color:var(--pine-900);
+    border-color:var(--gold);
+  }
+  .country-label{margin-left:6px;}
+  .country-checks{
+    display:flex;
+    gap:14px;
+  }
+  .country-check{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    color:var(--paper-dim);
+    cursor:pointer;
+  }
+  .country-check input{
+    width:14px;
+    height:14px;
+    accent-color:var(--gold);
+    cursor:pointer;
+  }
+
+  /* ---------- Layout ---------- */
+  #main{
+    flex:1;
+    display:flex;
+    min-height:0;
+  }
+  .panel{
+    display:flex;
+    flex-direction:column;
+    width:330px;
+    flex-shrink:0;
+    background:var(--panel-bg);
+    min-height:0;
+  }
+  .panel-header{
+    padding:14px 18px 10px;
+    border-bottom:1px solid var(--panel-line);
+    flex-shrink:0;
+  }
+  .panel-header h2{
+    font-family:'Fraunces', serif;
+    font-size:15px;
+    font-weight:600;
+    margin:0 0 2px;
+    display:flex;
+    align-items:center;
+    gap:7px;
+  }
+  .panel-header .count-badge{
+    font-family:'Public Sans', sans-serif;
+    font-weight:700;
+    font-size:11px;
+    background:var(--pine-800);
+    color:var(--paper);
+    padding:1px 7px;
+    border-radius:9px;
+  }
+  .panel-header p{
+    font-size:11.5px;
+    color:var(--muted);
+    margin:0;
+  }
+  .search-input{
+    margin:10px 16px 0;
+    padding:7px 10px;
+    border:1px solid var(--panel-line);
+    border-radius:6px;
+    background:#fff;
+    font-family:'Public Sans', sans-serif;
+    font-size:12.5px;
+    color:var(--ink);
+  }
+  .search-input:focus{outline:2px solid var(--rust); outline-offset:1px;}
+
+  .list-scroll{
+    flex:1;
+    overflow-y:auto;
+    padding:8px 10px 20px;
+  }
+  .list-scroll::-webkit-scrollbar{width:8px;}
+  .list-scroll::-webkit-scrollbar-thumb{background:var(--panel-line); border-radius:4px;}
+
+  .park-row{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:6px 8px;
+    border-radius:7px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .park-row:hover{background:var(--panel-hover);}
+  .park-row.active{background:#b9c9a5;}
+
+  .rank-num{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:11.5px;
+    color:var(--muted);
+    width:18px;
+    flex-shrink:0;
+    text-align:right;
+  }
+  .checkbox{
+    width:17px;height:17px;
+    border-radius:5px;
+    border:2px solid var(--unvisited-pin);
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#fff;
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .checkbox.checked{
+    background:var(--visited-pin);
+    border-color:var(--visited-pin);
+  }
+  .checkbox svg{width:11px;height:11px;opacity:0;transition:opacity .1s ease;}
+  .checkbox.checked svg{opacity:1;}
+
+  .park-info{min-width:0;flex:1;}
+  .park-name{
+    font-size:13px;
+    font-weight:600;
+    line-height:1.3;
+    color:var(--ink);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .park-name .state{
+    font-weight:400;
+    color:var(--muted);
+  }
+
+  .empty-msg{
+    font-size:12.5px;
+    color:var(--muted);
+    text-align:center;
+    padding:30px 14px;
+    line-height:1.5;
+  }
+
+  /* ---------- Map ---------- */
+  #map-wrap{
+    flex:1;
+    position:relative;
+    min-width:0;
+  }
+  #map{
+    width:100%;
+    height:100%;
+  }
+  .leaflet-popup-content-wrapper{
+    background:var(--paper);
+    border-radius:8px;
+  }
+  .leaflet-popup-content{
+    margin:12px 14px;
+    font-family:'Public Sans', sans-serif;
+  }
+  .popup-name{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:14.5px;
+    margin-bottom:2px;
+  }
+  .popup-state{
+    font-size:11.5px;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .popup-btn{
+    border:none;
+    padding:6px 12px;
+    border-radius:6px;
+    font-family:'Public Sans', sans-serif;
+    font-weight:600;
+    font-size:12px;
+    cursor:pointer;
+    width:100%;
+  }
+  .popup-btn.mark{background:var(--pine-700); color:#fff;}
+  .popup-btn.unmark{background:var(--rust); color:#fff;}
+  .leaflet-popup-tip{background:var(--paper);}
+
+  .legend-item{display:flex;align-items:center;gap:6px;}
+  .legend-dot{width:11px;height:11px;border-radius:50%;display:inline-block;}
+
+  /* ---------- Park boundary labels ---------- */
+  .park-label{
+    background:transparent;
+    border:none;
+    box-shadow:none;
+    font-family:'Public Sans', sans-serif;
+    font-weight:700;
+    font-size:11px;
+    line-height:1.2;
+    white-space:normal;
+    max-width:170px;
+    text-align:center;
+    text-shadow:
+      -1px -1px 0 var(--paper), 1px -1px 0 var(--paper),
+      -1px 1px 0 var(--paper), 1px 1px 0 var(--paper),
+      0 0 3px var(--paper);
+    pointer-events:none;
+  }
+  .park-label.label-unvisited{color:var(--unvisited-pin);}
+  .park-label.label-visited{color:var(--visited-pin);}
+  .label-anchor{background:transparent !important; border:none !important;}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 880px){
+    #main{flex-direction:column;overflow-y:auto;}
+    .panel{width:100%;max-height:none;}
+    #map-wrap{height:340px;flex:none;order:-1;}
+    header{padding:12px 14px;flex-wrap:wrap;}
+    .progress-track{width:100px;}
+    .progress-count{font-size:20px;}
+    h1{font-size:19px;}
+    .subtitle{font-size:12px;}
+    .brand-text{max-width:100%;}
+    .list-scroll{max-height:340px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <span class="arrow">NP</span>
+      <div class="brand-text">
+        <h1>National Parks Checklist</h1>
+        <span class="subtitle">100 National Parks across the U.S. &amp; Canada. How many have you visited?</span>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="header-legend">
+        <div class="legend-item"><span class="legend-dot" style="background:var(--unvisited-pin);"></span>To visit</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--visited-pin);"></span>Visited</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-count">
+          <span id="visitedCount">0</span> / <span id="visitedTotal">100</span>
+          <span class="visited-label">VISITED</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="sort-bar">
+    <span class="sort-label">Sort parks by:</span>
+    <div class="sort-buttons">
+      <button class="sort-btn active" id="sortPopularityBtn" type="button">Most visited</button>
+      <button class="sort-btn" id="sortAlphaBtn" type="button">A&ndash;Z</button>
+    </div>
+    <span class="sort-label country-label">Show:</span>
+    <div class="country-checks">
+      <label class="country-check"><input type="checkbox" id="showUS" checked> USA</label>
+      <label class="country-check"><input type="checkbox" id="showCA" checked> Canada</label>
+    </div>
+  </div>
+
+  <div id="main">
+    <div class="panel" id="toVisitPanel">
+      <div class="panel-header">
+        <p>Tap to check off or find on map</p>
+      </div>
+      <input class="search-input" id="searchInput" type="text" placeholder="Search parks or states..." />
+      <div class="list-scroll" id="toVisitList"></div>
+    </div>
+
+    <div id="map-wrap">
+      <div id="map"></div>
+    </div>
+
+    <div class="panel" id="visitedPanel">
+      <div class="panel-header">
+        <p>Your national park passport</p>
+      </div>
+      <div class="list-scroll" id="visitedList"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ---------------- Data: U.S. + Canada National Parks ----------------
+// Ranked by approximate combined visitor popularity. Rank numbers are
+// computed from array order below (see PARKS.forEach at the bottom),
+// so reordering this list is enough to change the "#N most visited" figure.
+const PARKS = [
+  {id:"smoky", name:"Great Smoky Mountains", state:"TN / NC", country:"us", lat:35.611, lon:-83.513},
+  {id:"zion", name:"Zion", state:"UT", country:"us", lat:37.298, lon:-113.026},
+  {id:"yellowstone", name:"Yellowstone", state:"WY / MT / ID", country:"us", lat:44.598, lon:-110.548},
+  {id:"grand-canyon", name:"Grand Canyon", state:"AZ", country:"us", lat:36.056, lon:-112.140},
+  {id:"yosemite", name:"Yosemite", state:"CA", country:"us", lat:37.865, lon:-119.538},
+  {id:"rocky-mountain", name:"Rocky Mountain", state:"CO", country:"us", lat:40.343, lon:-105.685},
+  {id:"acadia", name:"Acadia", state:"ME", country:"us", lat:44.339, lon:-68.225},
+  {id:"grand-teton", name:"Grand Teton", state:"WY", country:"us", lat:43.789, lon:-110.682},
+  {id:"banff", name:"Banff", state:"AB", country:"ca", lat:51.497, lon:-115.928},
+  {id:"olympic", name:"Olympic", state:"WA", country:"us", lat:47.802, lon:-123.604},
+  {id:"glacier", name:"Glacier", state:"MT", country:"us", lat:48.700, lon:-113.718},
+  {id:"jasper", name:"Jasper", state:"AB", country:"ca", lat:52.873, lon:-117.954},
+  {id:"joshua-tree", name:"Joshua Tree", state:"CA", country:"us", lat:33.873, lon:-115.901},
+  {id:"cuyahoga", name:"Cuyahoga Valley", state:"OH", country:"us", lat:41.237, lon:-81.546},
+  {id:"indiana-dunes", name:"Indiana Dunes", state:"IN", country:"us", lat:41.653, lon:-87.049},
+  {id:"gateway-arch", name:"Gateway Arch", state:"MO", country:"us", lat:38.625, lon:-90.185},
+  {id:"mount-rainier", name:"Mount Rainier", state:"WA", country:"us", lat:46.853, lon:-121.760},
+  {id:"hot-springs", name:"Hot Springs", state:"AR", country:"us", lat:34.512, lon:-93.048},
+  {id:"sequoia", name:"Sequoia", state:"CA", country:"us", lat:36.486, lon:-118.565},
+  {id:"everglades", name:"Everglades", state:"FL", country:"us", lat:25.286, lon:-80.898},
+  {id:"death-valley", name:"Death Valley", state:"CA / NV", country:"us", lat:36.505, lon:-117.079},
+  {id:"capitol-reef", name:"Capitol Reef", state:"UT", country:"us", lat:38.200, lon:-111.172},
+  {id:"bryce-canyon", name:"Bryce Canyon", state:"UT", country:"us", lat:37.593, lon:-112.187},
+  {id:"shenandoah", name:"Shenandoah", state:"VA", country:"us", lat:38.529, lon:-78.350},
+  {id:"arches", name:"Arches", state:"UT", country:"us", lat:38.733, lon:-109.594},
+  {id:"kings-canyon", name:"Kings Canyon", state:"CA", country:"us", lat:36.801, lon:-118.555},
+  {id:"hawaii-volcanoes", name:"Hawai'i Volcanoes", state:"HI", country:"us", lat:19.420, lon:-155.286},
+  {id:"haleakala", name:"Haleakalā", state:"HI", country:"us", lat:20.720, lon:-156.170},
+  {id:"redwood", name:"Redwood", state:"CA", country:"us", lat:41.213, lon:-124.005},
+  {id:"petrified-forest", name:"Petrified Forest", state:"AZ", country:"us", lat:34.910, lon:-109.807},
+  {id:"bruce-peninsula", name:"Bruce Peninsula", state:"ON", country:"ca", lat:45.217, lon:-81.517},
+  {id:"mesa-verde", name:"Mesa Verde", state:"CO", country:"us", lat:37.183, lon:-108.491},
+  {id:"pei", name:"Prince Edward Island", state:"PE", country:"ca", lat:46.400, lon:-63.150},
+  {id:"carlsbad-caverns", name:"Carlsbad Caverns", state:"NM", country:"us", lat:32.175, lon:-104.443},
+  {id:"voyageurs", name:"Voyageurs", state:"MN", country:"us", lat:48.500, lon:-92.880},
+  {id:"point-pelee", name:"Point Pelee", state:"ON", country:"ca", lat:41.950, lon:-82.517},
+  {id:"canyonlands", name:"Canyonlands", state:"UT", country:"us", lat:38.200, lon:-109.930},
+  {id:"kootenay", name:"Kootenay", state:"BC", country:"ca", lat:50.717, lon:-116.050},
+  {id:"badlands", name:"Badlands", state:"SD", country:"us", lat:43.750, lon:-102.500},
+  {id:"yoho", name:"Yoho", state:"BC", country:"ca", lat:51.440, lon:-116.430},
+  {id:"big-bend", name:"Big Bend", state:"TX", country:"us", lat:29.250, lon:-103.250},
+  {id:"waterton-lakes", name:"Waterton Lakes", state:"AB", country:"ca", lat:49.095, lon:-113.919},
+  {id:"white-sands", name:"White Sands", state:"NM", country:"us", lat:32.779, lon:-106.171},
+  {id:"riding-mountain", name:"Riding Mountain", state:"MB", country:"ca", lat:50.650, lon:-100.033},
+  {id:"wind-cave", name:"Wind Cave", state:"SD", country:"us", lat:43.573, lon:-103.480},
+  {id:"georgian-bay-islands", name:"Georgian Bay Islands", state:"ON", country:"ca", lat:44.830, lon:-79.900},
+  {id:"congaree", name:"Congaree", state:"SC", country:"us", lat:33.783, lon:-80.782},
+  {id:"gros-morne", name:"Gros Morne", state:"NL", country:"ca", lat:49.600, lon:-57.750},
+  {id:"pinnacles", name:"Pinnacles", state:"CA", country:"us", lat:36.484, lon:-121.159},
+  {id:"forillon", name:"Forillon", state:"QC", country:"ca", lat:48.850, lon:-64.300},
+  {id:"saguaro", name:"Saguaro", state:"AZ", country:"us", lat:32.250, lon:-110.500},
+  {id:"la-mauricie", name:"La Mauricie", state:"QC", country:"ca", lat:46.767, lon:-72.833},
+  {id:"guadalupe-mountains", name:"Guadalupe Mountains", state:"TX", country:"us", lat:31.923, lon:-104.869},
+  {id:"fundy", name:"Fundy", state:"NB", country:"ca", lat:45.600, lon:-65.000},
+  {id:"theodore-roosevelt", name:"Theodore Roosevelt", state:"ND", country:"us", lat:46.973, lon:-103.451},
+  {id:"cape-breton-highlands", name:"Cape Breton Highlands", state:"NS", country:"ca", lat:46.750, lon:-60.750},
+  {id:"new-river-gorge", name:"New River Gorge", state:"WV", country:"us", lat:37.978, lon:-81.075},
+  {id:"kejimkujik", name:"Kejimkujik", state:"NS", country:"ca", lat:44.400, lon:-65.200},
+  {id:"black-canyon", name:"Black Canyon of the Gunnison", state:"CO", country:"us", lat:38.573, lon:-107.723},
+  {id:"elk-island", name:"Elk Island", state:"AB", country:"ca", lat:53.590, lon:-112.862},
+  {id:"lassen", name:"Lassen Volcanic", state:"CA", country:"us", lat:40.494, lon:-121.420},
+  {id:"mount-revelstoke", name:"Mount Revelstoke", state:"BC", country:"ca", lat:51.070, lon:-118.120},
+  {id:"great-sand-dunes", name:"Great Sand Dunes", state:"CO", country:"us", lat:37.792, lon:-105.514},
+  {id:"prince-albert", name:"Prince Albert", state:"SK", country:"ca", lat:53.933, lon:-106.417},
+  {id:"mammoth-cave", name:"Mammoth Cave", state:"KY", country:"us", lat:37.187, lon:-86.101},
+  {id:"terra-nova", name:"Terra Nova", state:"NL", country:"ca", lat:48.500, lon:-53.950},
+  {id:"glacier-bay", name:"Glacier Bay", state:"AK", country:"us", lat:58.665, lon:-136.900},
+  {id:"grasslands", name:"Grasslands", state:"SK", country:"ca", lat:49.117, lon:-107.500},
+  {id:"denali", name:"Denali", state:"AK", country:"us", lat:63.069, lon:-151.007},
+  {id:"glacier-bc", name:"Glacier", state:"BC", country:"ca", lat:51.250, lon:-117.520},
+  {id:"biscayne", name:"Biscayne", state:"FL", country:"us", lat:25.650, lon:-80.208},
+  {id:"kouchibouguac", name:"Kouchibouguac", state:"NB", country:"ca", lat:46.800, lon:-64.950},
+  {id:"north-cascades", name:"North Cascades", state:"WA", country:"us", lat:48.700, lon:-121.200},
+  {id:"thousand-islands", name:"Thousand Islands", state:"ON", country:"ca", lat:44.330, lon:-76.150},
+  {id:"crater-lake", name:"Crater Lake", state:"OR", country:"us", lat:42.944, lon:-122.109},
+  {id:"pukaskwa", name:"Pukaskwa", state:"ON", country:"ca", lat:48.200, lon:-85.900},
+  {id:"channel-islands", name:"Channel Islands", state:"CA", country:"us", lat:34.010, lon:-119.420},
+  {id:"wrangell-st-elias", name:"Wrangell-St. Elias", state:"AK", country:"us", lat:61.710, lon:-142.990},
+  {id:"wood-buffalo", name:"Wood Buffalo", state:"AB / NT", country:"ca", lat:59.500, lon:-112.500},
+  {id:"great-basin", name:"Great Basin", state:"NV", country:"us", lat:38.980, lon:-114.300},
+  {id:"dry-tortugas", name:"Dry Tortugas", state:"FL", country:"us", lat:24.628, lon:-82.873},
+  {id:"virgin-islands", name:"Virgin Islands", state:"USVI", country:"us", lat:18.340, lon:-64.750},
+  {id:"isle-royale", name:"Isle Royale", state:"MI", country:"us", lat:48.100, lon:-88.550},
+  {id:"katmai", name:"Katmai", state:"AK", country:"us", lat:58.500, lon:-155.000},
+  {id:"wapusk", name:"Wapusk", state:"MB", country:"ca", lat:58.330, lon:-93.000},
+  {id:"american-samoa", name:"American Samoa", state:"AS", country:"us", lat:-14.250, lon:-170.680},
+  {id:"kenai-fjords", name:"Kenai Fjords", state:"AK", country:"us", lat:59.920, lon:-149.650},
+  {id:"lake-clark", name:"Lake Clark", state:"AK", country:"us", lat:60.970, lon:-153.420},
+  {id:"torngat-mountains", name:"Torngat Mountains", state:"NL", country:"ca", lat:59.350, lon:-63.750},
+  {id:"gates-of-the-arctic", name:"Gates of the Arctic", state:"AK", country:"us", lat:67.780, lon:-153.300},
+  {id:"tuktut-nogait", name:"Tuktut Nogait", state:"NT", country:"ca", lat:69.000, lon:-122.000},
+  {id:"kobuk-valley", name:"Kobuk Valley", state:"AK", country:"us", lat:67.200, lon:-159.280},
+  {id:"aulavik", name:"Aulavik", state:"NT", country:"ca", lat:73.950, lon:-119.500},
+  {id:"ivvavik", name:"Ivvavik", state:"YT", country:"ca", lat:69.350, lon:-139.750},
+  {id:"vuntut", name:"Vuntut", state:"YT", country:"ca", lat:68.400, lon:-139.750},
+  {id:"auyuittuq", name:"Auyuittuq", state:"NU", country:"ca", lat:67.897, lon:-65.200},
+  {id:"quttinirpaaq", name:"Quttinirpaaq", state:"NU", country:"ca", lat:82.000, lon:-70.000},
+  {id:"sirmilik", name:"Sirmilik", state:"NU", country:"ca", lat:72.750, lon:-80.000},
+  {id:"ukkusiksalik", name:"Ukkusiksalik", state:"NU", country:"ca", lat:65.400, lon:-87.000},
+  {id:"qausuittuq", name:"Qausuittuq", state:"NU", country:"ca", lat:76.000, lon:-99.000},
+];
+PARKS.forEach((p, i) => { p.rank = i + 1; });
+
+
+// ---------------- State ----------------
+let visited = new Set();
+let searchTerm = "";
+let sortMode = "popularity"; // "popularity" | "alphabetical"
+let countryFilter = { us: true, ca: true };
+let map;
+
+const STORAGE_KEY = "visited-park-ids";
+
+async function loadState(){
+  try{
+    if(window.storage){
+      const res = await window.storage.get(STORAGE_KEY, false);
+      if(res && res.value){
+        const arr = JSON.parse(res.value);
+        visited = new Set(arr);
+      }
+    }
+  }catch(e){ /* no saved state yet, or storage unavailable */ }
+  render();
+}
+
+async function saveState(){
+  try{
+    if(window.storage){
+      await window.storage.set(STORAGE_KEY, JSON.stringify(Array.from(visited)), false);
+    }
+  }catch(e){ /* storage unavailable, continue silently */ }
+}
+
+// ---------------- Map setup ----------------
+// U.S. National Park Service — official park unit boundaries.
+const BOUNDARY_SERVICE_US =
+  "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/" +
+  "NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer/2/query" +
+  "?where=" + encodeURIComponent("UNIT_TYPE LIKE '%National Park%'") +
+  "&outFields=UNIT_NAME,UNIT_CODE,STATE,UNIT_TYPE" +
+  "&returnGeometry=true&outSR=4326&geometryPrecision=4&maxAllowableOffset=0.0015" +
+  "&f=geojson";
+
+// Natural Resources Canada — legislative boundaries of Canada's national
+// parks & national park reserves (layer 1 of the CLSS Administrative
+// Boundaries service).
+const BOUNDARY_SERVICE_CA =
+  "https://proxyinternet.nrcan-rncan.gc.ca/arcgis/rest/services/" +
+  "CLSS-SATC/CLSS_Administrative_Boundaries/MapServer/1/query" +
+  "?where=1%3D1&outFields=*" +
+  "&returnGeometry=true&outSR=4326&geometryPrecision=4&maxAllowableOffset=0.0015" +
+  "&f=geojson";
+
+// Extra name fragments to help match a park's simple name to whatever text
+// field the source service uses (US and Canadian services use different
+// field names/wording, so matching below searches every text property).
+const MATCH_HINTS = {
+  "hawaii-volcanoes": ["hawai", "volcanoes"],
+  "haleakala": ["haleakal"],
+  "wrangell-st-elias": ["wrangell"],
+  "black-canyon": ["black canyon"],
+  "gateway-arch": ["gateway arch"],
+  "american-samoa": ["american samoa"],
+  "kings-canyon": ["kings canyon"],
+  "great-sand-dunes": ["great sand dunes"],
+  "gates-of-the-arctic": ["gates of the arctic"],
+  "new-river-gorge": ["new river gorge"],
+  "glacier-bc": ["glacier"],
+  "pei": ["prince edward island"],
+  "wood-buffalo": ["wood buffalo"],
+};
+
+function normalize(str){
+  return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ");
+}
+
+// Searches every string property on a feature (rather than one hardcoded
+// field name) so the same matcher works against both the US and Canadian
+// services, whose schemas use different field names.
+function findMatchingFeature(park, features){
+  const hints = (MATCH_HINTS[park.id] || [park.name]).map(normalize);
+  return features.find(f => {
+    const values = Object.values(f.properties || {})
+      .filter(v => typeof v === "string")
+      .map(normalize);
+    return hints.some(h => values.some(v => v.includes(h)));
+  });
+}
+
+// parkLayers[id] = { layer, isBoundary, center: [lat, lon] }
+let parkLayers = {};
+
+function initMap(){
+  map = L.map('map', {
+    center: [40.5, -107],
+    zoom: 5.6,
+    zoomControl: true,
+    worldCopyJump: true
+  });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 12,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+
+  loadParkLayers();
+}
+
+async function fetchFeatures(url){
+  try{
+    const res = await fetch(url);
+    if(res.ok){
+      const geojson = await res.json();
+      if(geojson && Array.isArray(geojson.features)) return geojson.features;
+    }
+  }catch(e){
+    // Boundary service unreachable (offline, blocked, CORS, etc.) — parks
+    // from that country will fall back to simple point markers below.
+  }
+  return [];
+}
+
+async function loadParkLayers(){
+  const [usFeatures, caFeatures] = await Promise.all([
+    fetchFeatures(BOUNDARY_SERVICE_US),
+    fetchFeatures(BOUNDARY_SERVICE_CA)
+  ]);
+
+  PARKS.forEach(park => {
+    const features = park.country === "ca" ? caFeatures : usFeatures;
+    const feature = features.length ? findMatchingFeature(park, features) : null;
+    if(feature){
+      addBoundaryLayer(park, feature);
+    }else{
+      addPointFallback(park);
+    }
+  });
+
+  applyCountryVisibility();
+  render();
+}
+
+// Parks whose boundary sits right up against a neighboring park (e.g.
+// Sequoia butts directly against Kings Canyon; Grand Teton against
+// Yellowstone). For these, flip the label to the south side so the two
+// neighbors' labels don't land on top of each other or on the wrong shape.
+const LABEL_BELOW = new Set(["sequoia", "grand-teton", "grand-canyon", "canyonlands", "guadalupe-mountains", "everglades"]);
+
+function addBoundaryLayer(park, feature){
+  const group = L.geoJSON(feature, { style: boundaryStyle(false) }).addTo(map);
+  const shapeLayer = group.getLayers()[0]; // the actual Polygon/MultiPolygon layer
+  if(!shapeLayer){ addPointFallback(park); return; }
+  const bounds = shapeLayer.getBounds();
+  const center = bounds.getCenter();
+  shapeLayer.bindPopup(popupHtml(park));
+  shapeLayer.on('click', () => shapeLayer.openPopup());
+
+  // Place the label right outside the shape's edge (top by default, bottom
+  // for parks that butt up against a neighbor). Anchor exactly on the edge
+  // itself and use only a small fixed pixel offset for the gap — a
+  // degree-based inset made the gap huge on large parks like Death Valley.
+  const below = LABEL_BELOW.has(park.id);
+  const anchorLat = below ? bounds.getSouth() : bounds.getNorth();
+
+  const labelAnchor = L.marker([anchorLat, center.lng], {
+    icon: L.divIcon({ className: 'label-anchor', iconSize: [0, 0] }),
+    interactive: false,
+    keyboard: false
+  }).addTo(map);
+  labelAnchor.bindTooltip(park.name, {
+    permanent: true,
+    direction: below ? 'bottom' : 'top',
+    offset: below ? [0, -12] : [0, 12],
+    className: 'park-label label-unvisited'
+  });
+
+  parkLayers[park.id] = { layer: shapeLayer, labelLayer: labelAnchor, isBoundary: true, center: [center.lat, center.lng] };
+}
+
+function addPointFallback(park){
+  const layer = L.circleMarker([park.lat, park.lon], pointStyle(false)).addTo(map);
+  layer.bindPopup(popupHtml(park));
+  layer.on('click', () => layer.openPopup());
+  layer.bindTooltip(park.name, {
+    permanent: true,
+    direction: 'top',
+    offset: [0, 10],
+    className: 'park-label label-unvisited'
+  });
+  parkLayers[park.id] = { layer, labelLayer: layer, isBoundary: false, center: [park.lat, park.lon] };
+}
+
+function boundaryStyle(isVisited){
+  return {
+    color: isVisited ? getCss('--visited-pin') : getCss('--unvisited-pin'),
+    weight: 2.5,
+    fillColor: isVisited ? getCss('--visited-pin') : getCss('--unvisited-pin'),
+    fillOpacity: isVisited ? 0.28 : 0.16
+  };
+}
+
+function pointStyle(isVisited){
+  return {
+    radius: isVisited ? 6 : 7,
+    color: isVisited ? '#20372a' : '#5c331b',
+    weight: 1.5,
+    fillColor: isVisited ? getCss('--visited-pin') : getCss('--unvisited-pin'),
+    fillOpacity: 0.9
+  };
+}
+
+function getCss(varName){
+  return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+}
+
+function popupHtml(park){
+  const isV = visited.has(park.id);
+  return `
+    <div class="popup-name">${park.name}</div>
+    <div class="popup-state">${park.state} &middot; #${park.rank} most visited</div>
+    <button class="popup-btn ${isV ? 'unmark' : 'mark'}" type="button" data-park="${park.id}">
+      ${isV ? 'Mark as to visit' : 'Mark as visited'}
+    </button>
+  `;
+}
+
+// Event delegation: one listener on the map container handles every popup
+// button, including ones inside popups whose HTML gets replaced later.
+// This avoids the earlier bug where a freshly-inserted button (after
+// setPopupContent) had no click handler attached to it.
+function initPopupButtonDelegation(){
+  document.getElementById('map').addEventListener('click', (e) => {
+    const btn = e.target.closest('.popup-btn');
+    if(!btn) return;
+    const id = btn.getAttribute('data-park');
+    const park = PARKS.find(p => p.id === id);
+    if(!park) return;
+    toggleVisited(id);
+    const entry = parkLayers[id];
+    if(entry && entry.layer.isPopupOpen && entry.layer.isPopupOpen()){
+      entry.layer.setPopupContent(popupHtml(park));
+    }
+  });
+}
+
+// ---------------- Toggle / render ----------------
+function toggleVisited(id){
+  if(visited.has(id)) visited.delete(id);
+  else visited.add(id);
+  saveState();
+  render();
+}
+
+function matchesSearch(park){
+  if(!searchTerm) return true;
+  const q = searchTerm.toLowerCase();
+  return park.name.toLowerCase().includes(q) || park.state.toLowerCase().includes(q);
+}
+
+function matchesCountry(park){
+  return countryFilter[park.country];
+}
+
+function checkboxSvg(){
+  return `<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.7L13 4.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+function rowHtml(park, isVisited){
+  return `
+    <div class="park-row" data-park="${park.id}">
+      <div class="rank-num">${park.rank}</div>
+      <div class="checkbox ${isVisited ? 'checked' : ''}" data-check="${park.id}">${checkboxSvg()}</div>
+      <div class="park-info">
+        <div class="park-name">${park.name} <span class="state">(${park.state})</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function sortComparator(a, b){
+  if(sortMode === "alphabetical"){
+    return a.name.localeCompare(b.name);
+  }
+  return a.rank - b.rank;
+}
+
+function render(){
+  const noCountrySelected = !countryFilter.us && !countryFilter.ca;
+  const toVisitParks = PARKS.filter(p => !visited.has(p.id) && matchesSearch(p) && matchesCountry(p)).sort(sortComparator);
+  const visitedParks = PARKS.filter(p => visited.has(p.id) && matchesSearch(p) && matchesCountry(p)).sort(sortComparator);
+
+  const toVisitList = document.getElementById('toVisitList');
+  const visitedList = document.getElementById('visitedList');
+
+  toVisitList.innerHTML = toVisitParks.length
+    ? toVisitParks.map(p => rowHtml(p, false)).join('')
+    : `<div class="empty-msg">${noCountrySelected ? "Select USA and/or Canada above to see parks." : "No parks match your search."}</div>`;
+
+  visitedList.innerHTML = visitedParks.length
+    ? visitedParks.map(p => rowHtml(p, true)).join('')
+    : `<div class="empty-msg">${noCountrySelected ? "Select USA and/or Canada above to see parks." : "Nothing here yet.<br>Check off a park from the list or the map to start your passport."}</div>`;
+
+  const visibleParks = PARKS.filter(matchesCountry);
+  const visibleVisitedCount = visibleParks.filter(p => visited.has(p.id)).length;
+  document.getElementById('visitedCount').textContent = visibleVisitedCount;
+  document.getElementById('visitedTotal').textContent = visibleParks.length;
+  document.getElementById('progressFill').style.width =
+    (visibleParks.length ? (visibleVisitedCount / visibleParks.length) * 100 : 0).toFixed(1) + '%';
+
+  // update map layers (boundary fill/stroke, point color, label color)
+  PARKS.forEach(p => {
+    const entry = parkLayers[p.id];
+    if(!entry) return;
+    const isV = visited.has(p.id);
+    if(entry.isBoundary){
+      entry.layer.setStyle(boundaryStyle(isV));
+    }else{
+      entry.layer.setStyle(pointStyle(isV));
+    }
+    const tooltip = entry.labelLayer && entry.labelLayer.getTooltip && entry.labelLayer.getTooltip();
+    if(tooltip){
+      const el = tooltip.getElement();
+      if(el){
+        el.classList.toggle('label-visited', isV);
+        el.classList.toggle('label-unvisited', !isV);
+      }
+    }
+  });
+
+  // attach row handlers
+  document.querySelectorAll('.park-row').forEach(row => {
+    const id = row.getAttribute('data-park');
+    row.addEventListener('click', (e) => {
+      if(e.target.closest('[data-check]')){
+        toggleVisited(id);
+      } else {
+        focusOnMap(id);
+      }
+    });
+  });
+}
+
+function focusOnMap(id){
+  const entry = parkLayers[id];
+  if(!entry || !map) return;
+  if(entry.isBoundary){
+    map.flyToBounds(entry.layer.getBounds(), { maxZoom: 8, duration: 0.6 });
+  }else{
+    map.flyTo(entry.center, Math.max(map.getZoom(), 6), {duration: 0.6});
+  }
+  entry.layer.openPopup(entry.isBoundary ? entry.center : undefined);
+}
+
+// ---------------- Country filter (show USA / Canada / both) ----------------
+// Adds or removes each park's shape + label from the map to match the
+// checked countries. The list panels are filtered separately in render().
+function applyCountryVisibility(){
+  PARKS.forEach(park => {
+    const entry = parkLayers[park.id];
+    if(!entry) return;
+    const shouldShow = countryFilter[park.country];
+    [entry.layer, entry.labelLayer].forEach(l => {
+      if(!l) return;
+      const onMap = map.hasLayer(l);
+      if(shouldShow && !onMap) map.addLayer(l);
+      if(!shouldShow && onMap) map.removeLayer(l);
+    });
+  });
+}
+
+const showUSCheckbox = document.getElementById('showUS');
+const showCACheckbox = document.getElementById('showCA');
+
+function updateCountryFilter(){
+  countryFilter.us = showUSCheckbox.checked;
+  countryFilter.ca = showCACheckbox.checked;
+  applyCountryVisibility();
+  render();
+}
+showUSCheckbox.addEventListener('change', updateCountryFilter);
+showCACheckbox.addEventListener('change', updateCountryFilter);
+
+// ---------------- Search ----------------
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  searchTerm = e.target.value;
+  render();
+});
+
+// ---------------- Sort controls ----------------
+const sortPopularityBtn = document.getElementById('sortPopularityBtn');
+const sortAlphaBtn = document.getElementById('sortAlphaBtn');
+
+function setSortMode(mode){
+  sortMode = mode;
+  sortPopularityBtn.classList.toggle('active', mode === 'popularity');
+  sortAlphaBtn.classList.toggle('active', mode === 'alphabetical');
+  render();
+}
+sortPopularityBtn.addEventListener('click', () => setSortMode('popularity'));
+sortAlphaBtn.addEventListener('click', () => setSortMode('alphabetical'));
+
+// ---------------- Init ----------------
+initMap();
+initPopupButtonDelegation();
+loadState();
+</script>
+</body>
+</html>
