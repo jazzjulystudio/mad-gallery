@@ -48,7 +48,8 @@ button,input{font-family:inherit}
 .btn:hover{border-color:var(--forest)}
 .btn:disabled{opacity:.45;cursor:default;border-color:var(--line)}
 .btn.primary{background:var(--sun);border-color:#D9A81E;color:var(--sun-ink)}
-.startbtn{background:var(--forest);border-color:var(--forest);color:var(--forest-ink);font-size:22px;font-weight:600;min-height:60px;padding:0 26px;border-radius:18px}
+.startbtn{background:var(--forest);border-color:var(--forest);color:var(--forest-ink)}
+.bigbtn{font-size:22px;font-weight:600;min-height:60px;padding:0 24px;border-radius:18px}
 .hint.welcome{background:var(--sun-soft);color:var(--sun-ink);border:2px solid var(--sun);border-radius:14px;padding:10px 14px;font-size:19px;font-weight:500}
 .btn.armed{background:var(--danger);border-color:var(--danger);color:#fff}
 
@@ -110,8 +111,10 @@ svg text.signtext{font-family:"Fredoka","Trebuchet MS",sans-serif;font-weight:60
 svg text.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22px;fill:#1F4D35}
 .pop-in{animation:pop .32s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
-@keyframes pop{from{transform:scale(.2)}to{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.pop-in{animation:none}}
+@keyframes pop{from{opacity:0;transform:scale(.2)}to{transform:scale(1)}}
+.draw-in{animation:drawin .7s ease-out both}
+@keyframes drawin{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pop-in,.draw-in{animation:none!important}}
 
 @media (max-width:880px){
   .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "main" "side";padding:10px;gap:12px}
@@ -119,12 +122,14 @@ svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22p
   .brand span{display:none}
   .namefield{min-width:0}
   .kidfield{flex:1 1 230px}
+  .bigbtn{flex:1 1 0;justify-content:center;font-size:18px;padding:0 8px;white-space:nowrap}
   .app{display:flex;flex-direction:column}
   .main{display:contents}
   .side{order:1}
   .guide{order:2}
 }
 @media (max-width:420px){
+  .brand{display:none}
   .stickers{grid-template-columns:repeat(3,1fr)}
   .tool{font-size:13px}
 }
@@ -147,6 +152,8 @@ svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22p
       <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#sym-pine"/></svg>
       <span>Park Maker</span>
     </h1>
+    <button class="btn primary bigbtn" id="surpriseBtn">🎲 Surprise Park</button>
+    <button class="btn startbtn bigbtn" id="clearBtn">✏️ Start Over</button>
     <div class="namefield">
       <label for="parkName">Park name</label>
       <input id="parkName" maxlength="40" autocomplete="off" placeholder="Name your park">
@@ -155,9 +162,7 @@ svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22p
       <label for="kidName">Made by</label>
       <input id="kidName" maxlength="24" autocomplete="off" placeholder="Your first name">
     </div>
-    <button class="btn startbtn" id="clearBtn">✏️ Start Over</button>
     <button class="btn" id="undoBtn" disabled>↶ Undo</button>
-    <button class="btn primary" id="surpriseBtn">🎲 Surprise park</button>
     <button class="btn" id="printBtn" title="Print your park, or choose Save as PDF in the print window">🖨️ Print to PDF</button>
     <span class="status" id="status" aria-live="polite"></span>
   </header>
@@ -422,7 +427,7 @@ const svg=$('map'),scene=$('scene'),signG=$('sign'),ghost=$('ghost'),bg=$('bg'),
 const KEY='park-maker-v1';
 
 let state=null,history=[],mode='move',stampType=null,selected=null,activeCat='land',justAdded=null;
-let drawing=null,dragging=null,painting=null,brush='forest',brushW=220,uid=1;
+let drawing=null,dragging=null,painting=null,reveal=false,brush='forest',brushW=220,uid=1;
 const nid=()=>'o'+Date.now().toString(36)+(uid++);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -514,9 +519,14 @@ function terrainAt(x,y){
 }
 function renderScene(){
   let h='';
-  ['lake','river','trail'].forEach(k=>state.paths.filter(p=>p.kind===k).forEach(p=>h+=pathMarkup(p)));
-  [...state.items].sort((a,b)=>a.y-b.y).forEach(o=>h+=itemMarkup(o));
-  state.paths.filter(p=>p.label).forEach(p=>{const q=pathLabelPos(p);h+=`<text class="lbl${p.kind==='trail'?'':' water'}" x="${Math.round(q.x)}" y="${Math.round(q.y)}">${esc(p.label)}</text>`});
+  /* a surprise park draws itself: water and trails first, then each sticker pops in */
+  const later=(m,cls,t)=>reveal?`<g class="${cls}" style="animation-delay:${t.toFixed(2)}s;animation-fill-mode:both">${m}</g>`:m;
+  let k=0;
+  ['lake','river','trail'].forEach(kind=>state.paths.filter(p=>p.kind===kind).forEach(p=>h+=later(pathMarkup(p),'draw-in',.2+.35*k++)));
+  k=0;
+  [...state.items].sort((a,b)=>a.y-b.y).forEach(o=>h+=later(itemMarkup(o),'pop-in',1+.04*k++));
+  state.paths.filter(p=>p.label).forEach(p=>{const q=pathLabelPos(p);h+=later(`<text class="lbl${p.kind==='trail'?'':' water'}" x="${Math.round(q.x)}" y="${Math.round(q.y)}">${esc(p.label)}</text>`,'draw-in',1)});
+  reveal=false;
   scene.innerHTML=h;
   justAdded=null;
   renderSign();
@@ -544,7 +554,7 @@ function renderHint(){
   /* until the first Start Over, point new visitors at the button */
   const h=$('hint'),w=mode==='move'&&!state.started,empty=!state.items.length&&!state.paths.length;
   h.classList.toggle('welcome',w);
-  if(w)h.textContent=(state.sample?'👋 This is a sample park. ':'👋 ')+'Tap the green Start Over button to make your own map!';
+  if(w)h.textContent=(state.sample?'👋 This is a sample park. ':'👋 ')+'Tap Surprise Park to see more ideas, or Start Over to make your own map!';
   else if(mode==='move')h.textContent=empty?'Your map is empty. Paint some ground, pick a sticker, or draw a river!':HINTS.move;
 }
 function renderGrounds(){
@@ -685,7 +695,7 @@ $('sizes').addEventListener('click',e=>{
 });
 $('fillBtn').addEventListener('click',()=>{commit();state.terrain=brush;state.ground=[];state.autoGround=false;renderGround();save()});
 $('parkName').addEventListener('focus',()=>commit());
-$('parkName').addEventListener('input',e=>{state.name=e.target.value;renderSign();save()});
+$('parkName').addEventListener('input',e=>{state.name=e.target.value;state.autoName=false;renderSign();save()});
 $('kidName').addEventListener('focus',()=>commit());
 $('kidName').addEventListener('input',e=>{state.kid=e.target.value;renderSign();save()});
 $('printBtn').addEventListener('click',()=>{
@@ -704,7 +714,7 @@ $('clearBtn').addEventListener('click',()=>{
   const hasWork=state.items.length||state.paths.length||(state.ground||[]).length;
   if(state.started&&hasWork&&!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Tap again to clear';clearTimer=setTimeout(()=>{b.classList.remove('armed');b.textContent='✏️ Start Over'},3000);return}
   clearTimeout(clearTimer);b.classList.remove('armed');b.textContent='✏️ Start Over';
-  commit();if(state.name===blank().name)state.name='';
+  commit();if(state.autoName||state.name===blank().name)state.name='';state.autoName=false;
   state.items=[];state.paths=[];state.ground=[];state.terrain='meadow';state.autoGround=true;state.started=true;state.sample=false;selected=null;
   setMode('move');renderAll();save();setStatus('Cleared. Tap Undo to bring it back.');
 });
@@ -732,7 +742,14 @@ document.addEventListener('keydown',e=>{
 /* ---------- surprise park ---------- */
 function rnd(a,b){return a+Math.random()*(b-a)}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
+const NAMES1=['Dancing','Sleepy','Rainbow','Golden','Whispering','Giggling','Misty','Sunny','Starlight','Hidden','Mossy','Thunder','Silver','Happy','Windy','Moonlight'];
+const NAMES2=['Bear','Pines','Canyon','Meadow','Falls','Otter','Valley','Fox','Peaks','River','Moose','Owl','Creek','Turtle','Forest','Hills'];
+function randomName(){let n;do n=`${pick(NAMES1)} ${pick(NAMES2)} National Park`;while(n===state.name);return n}
 function surprise(){
+  reveal=true;
+  /* new random name each time, unless the child typed their own */
+  const nm=(state.name||'').trim();
+  if(!nm||state.autoName||nm===blank().name){state.name=randomName();state.autoName=true}
   const terr=state.terrain,items=[],paths=[];
   let lake=null,river=[];
   /* mix up the landscape, unless the child has painted their own ground */
