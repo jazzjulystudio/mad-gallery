@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ASTC Passport Map</title>
+<meta name="claude:search" content="An interactive, phone-friendly map of the 350 science centers and museums in the ASTC Travel Passport Program. Search by name, city or ZIP, set a home and a home museum, and see two 90-mile circles that show which places are excluded and which you can visit. It looks like a printed survey map with a pull-up panel listing places by distance.">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, practical field map for planning family trips; plain words, no fuss.
+   IDEA: a printed survey map with a legend card you can pull up from the bottom edge.
+   PICTURE: the map itself, full bleed, with two drawn 90-mile rings (home, home museum).
+   COLOUR and TYPE: sea #bfe3ee, land #fbfbf2, ink #13242e, home ring magenta #d6127e, museum ring brown #a8551b; Overpass.
+   LAYOUT: phone first: search pinned at top, bottom sheet with zones and list; from 900px the sheet becomes a left legend panel. */
+:root{color-scheme:light dark;
+--sea:light-dark(#bfe3ee,#0d1c24);--land:light-dark(#fbfbf2,#1a2c35);--line:light-dark(#c9c3ad,#35505c);--state:light-dark(#ddd6bf,#2a414c);
+--ink:light-dark(#13242e,#e8f0f2);--mute:light-dark(#4f616b,#9fb3bb);--card:light-dark(#ffffff,#132630);--soft:light-dark(#eef4f1,#1c3340);
+--home:#d6127e;--mus:light-dark(#a8551b,#e08a4c);--ok:light-dark(#0b6e8a,#4cc3e0);--no:light-dark(#9aa5ab,#5d727b);--bd:light-dark(#d9dcd2,#2b4552)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sea);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--home);outline-offset:2px}
+#map{position:fixed;inset:0;background:var(--sea)}
+.leaflet-container{background:var(--sea);font:inherit}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--ink);border-radius:14px}
+.leaflet-popup-content{margin:14px 16px;font-size:15px;line-height:1.4}
+.leaflet-control-attribution{background:color-mix(in srgb,var(--card) 80%,transparent)!important;color:var(--mute)!important;font-size:11px}
+.leaflet-control-attribution a{color:var(--mute)!important}
+.leaflet-bar a{background:var(--card);color:var(--ink);width:44px!important;height:44px!important;line-height:44px!important;border-color:var(--bd)}
+@media(pointer:coarse){.leaflet-control-zoom{display:none}}
+.pop h3{margin:0 0 4px;font-size:17px;line-height:1.2}
+.pop p{margin:0 0 6px;color:var(--mute);font-size:14px}
+.pop .tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;margin:2px 0 8px}
+.tag.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.tag.no{background:var(--soft);color:var(--mute)}
+.pop .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+/* search */
+.top{position:fixed;z-index:1000;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;pointer-events:none}
+.sbox{pointer-events:auto;max-width:560px;margin:0 auto;display:flex;align-items:center;background:var(--card);border-radius:16px;box-shadow:0 6px 24px rgb(0 0 0/.18);border:1px solid var(--bd)}
+.sbox input::-webkit-search-cancel-button{display:none}
+.sbox input{flex:1;border:0;background:none;font-size:16px;height:52px;padding:0 6px 0 16px;outline:none}
+.sbox button{width:48px;height:52px;border:0;background:none;font-size:22px;color:var(--mute)}
+.target{pointer-events:auto;max-width:560px;margin:6px auto 0;font-size:14px;font-weight:600;color:var(--card);background:var(--home);padding:6px 12px;border-radius:10px;display:none;justify-content:space-between;align-items:center;gap:8px}
+.target.mus{background:var(--mus)}
+.target button{border:0;background:rgb(255 255 255/.2);color:#fff;border-radius:8px;min-height:32px;padding:0 10px;font-weight:600}
+.res{pointer-events:auto;max-width:560px;margin:6px auto 0;background:var(--card);border-radius:14px;box-shadow:0 8px 28px rgb(0 0 0/.2);max-height:min(60dvh,440px);overflow:auto;display:none;border:1px solid var(--bd)}
+.res button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 16px;min-height:52px;border-bottom:1px solid var(--bd)}
+.res button:hover,.res button:focus-visible{background:var(--soft)}
+.res b{display:block;font-weight:600}.res small{color:var(--mute);font-size:13px}
+.res .h{padding:8px 16px 4px;font-size:13px;color:var(--mute);font-weight:600}
+/* sheet */
+.sheet{position:fixed;z-index:900;left:0;right:0;bottom:0;height:88dvh;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -6px 30px rgb(0 0 0/.18);display:flex;flex-direction:column;transform:translateY(calc(88dvh - var(--peek,168px)));transition:transform .28s cubic-bezier(.2,.8,.2,1);touch-action:none}
+.sheet.half{transform:translateY(40dvh)}.sheet.full{transform:translateY(0)}
+.sheet.drag{transition:none}
+.grab{padding:8px 16px 4px;cursor:grab}
+.grab i{display:block;width:44px;height:5px;border-radius:9px;background:var(--bd);margin:0 auto 10px}
+.sum{font-size:22px;font-weight:800;line-height:1.15;margin:0}
+.sum small{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-top:4px}
+.body{overflow:auto;padding:4px 16px calc(env(safe-area-inset-bottom) + 16px);touch-action:pan-y;flex:1}
+.zones{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:10px 0 14px}
+.zone{border:1px solid var(--bd);border-radius:14px;padding:10px 12px;border-top:5px solid var(--home);display:flex;flex-direction:column;gap:6px}
+.zone.mus{border-top-color:var(--mus)}
+.zone h4{margin:0;font-size:13px;color:var(--mute);font-weight:600}
+.zone .v{font-weight:600;font-size:15px;line-height:1.25;min-height:2.5em;overflow-wrap:anywhere}
+.zone .v.empty{color:var(--mute);font-weight:400}
+.zone .row{display:flex;gap:6px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+#layers{flex-wrap:wrap}.chips{scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--bd);background:none;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.chip:disabled{opacity:.55;cursor:default}
+.lab{font-size:13px;color:var(--mute);font-weight:600;margin:12px 0 6px}
+.list{list-style:none;margin:0;padding:0}
+.list button{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bd);background:none;padding:10px 2px;min-height:56px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--ok)}.dot.no{background:none;border:2px solid var(--no)}
+.list b{display:block;font-weight:600;font-size:15px;line-height:1.25}.list small{color:var(--mute);font-size:13px}
+.list .d{font-size:13px;color:var(--mute);white-space:nowrap;text-align:right}
+.note{font-size:13px;color:var(--mute);margin:16px 0 0;line-height:1.5}
+.note a{color:inherit}
+.pick{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);bottom:calc(var(--peek,168px) + 14px);background:var(--ink);color:var(--card);padding:10px 12px 10px 16px;border-radius:14px;display:none;align-items:center;gap:10px;font-weight:600;box-shadow:0 6px 20px rgb(0 0 0/.25);width:max-content;max-width:calc(100vw - 24px)}
+.pick button{border:0;border-radius:10px;min-height:36px;padding:0 12px;background:rgb(255 255 255/.18);color:inherit;font-weight:600}
+.load{position:fixed;inset:0;display:grid;place-items:center;z-index:2000;background:var(--sea);font-weight:600;color:var(--ink)}
+@media(min-width:900px){
+ .sheet{top:0;bottom:0;left:0;right:auto;width:400px;height:auto;border-radius:0;transform:none!important;box-shadow:4px 0 24px rgb(0 0 0/.12)}
+ .grab{padding-top:calc(env(safe-area-inset-top) + 84px)}.grab i{display:none}
+ .top{left:400px}.pick{left:calc(50% + 200px);bottom:24px}
+ #map{left:400px}
+}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+</style>
+</head>
+<body>
+<div class="load" id="load">Loading the ASTC Passport map…</div>
+<div id="map" role="application" aria-label="Map of ASTC Passport science centers"></div>
+<div class="top">
+ <form class="sbox" id="sform" role="search"><input id="q" type="search" autocomplete="off" placeholder="Search museum, city or ZIP" aria-label="Search museum, city or ZIP"><button type="button" id="qx" aria-label="Clear search">×</button></form>
+ <div class="target" id="target"><span id="ttext"></span><button type="button" id="tcancel">Cancel</button></div>
+ <div class="res" id="res"></div>
+</div>
+<section class="sheet" id="sheet" aria-label="Zones and places">
+ <div class="grab" id="grab" tabindex="0" role="button" aria-label="Show or hide the places panel"><i></i><p class="sum" id="sum">350 places<small>Set a home and a home museum to see where your pass works.</small></p></div>
+ <div class="body" id="body">
+  <div class="zones">
+   <div class="zone" id="z-home"><h4>Home · 90 mi</h4><div class="v empty" id="v-home">Not set</div><div class="row"><button class="btn sm" data-set="home">Search</button><button class="btn sm" data-pick="home">Tap map</button><button class="btn sm" data-clear="home" aria-label="Clear home">×</button></div></div>
+   <div class="zone mus" id="z-mus"><h4>Home museum · 90 mi</h4><div class="v empty" id="v-mus">Not set</div><div class="row"><button class="btn sm" data-set="mus">Search</button><button class="btn sm" data-pick="mus">Tap map</button><button class="btn sm" data-clear="mus" aria-label="Clear home museum">×</button></div></div>
+  </div>
+  <div class="chips" id="filters" role="group" aria-label="Filter places">
+   <button class="chip" data-f="ok" aria-pressed="true">Can visit</button><button class="chip" data-f="no" aria-pressed="false">Excluded</button><button class="chip" data-f="all" aria-pressed="false">All</button>
+  </div>
+  <div class="lab">Map layers</div>
+  <div class="chips" id="layers"></div>
+  <div class="lab" id="listlab">Places</div>
+  <ul class="list" id="list"></ul>
+  <p class="note">The ASTC rule: your pass does not work at places within 90 miles, as the crow flies, of your home or of the museum where you hold your membership. Circles here are 90-mile straight-line radii. Places are pinned at their ZIP code centre, so anything right at the edge of a circle is worth checking with Google Maps' measure tool. Always call ahead; places marked “proof of residence” may ask for ID.<br><br>Data: ASTC Travel Passport Program participant list, May 1 – Oct 31, 2026 (published by ASTC, via the <a href="https://fi.edu/sites/default/files/2026-05/ASTC%20Passport%20Program%20List%20May%202026.pdf">Franklin Institute copy</a>; check <a href="https://www.astc.org/membership/find-an-astc-member/passport-faq/">ASTC's FAQ</a> for updates). Basemap: Natural Earth and US Census boundaries. ZIP centres: US Census ZCTA data.</p>
+ </div>
+</section>
+<div class="pick" id="pick"><span id="picktext">Tap the map to set your home</span><button type="button" id="pickx">Cancel</button></div>
+<script src="lib/leaflet.js"></script>
+<script src="lib/topojson-client.min.js"></script>
+<script>
+{
+const R_MI=90, R_M=R_MI*1609.344, $=s=>document.getElementById(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const miles=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 3958.8*2*Math.asin(Math.sqrt(h))};
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+const isDesk=()=>matchMedia('(min-width:900px)').matches;
+
+/* Layer registry: add the botanical garden and NPS layers here later.
+   Each layer: id, label, file (one array of {n,a,c,s,y,x,u,p}), and rule (does the 90-mile exclusion apply). */
+const LAYERS=[
+ {id:'astc',label:'ASTC science centers',file:'astc.json',rule:true,on:true,ready:true},
+ {id:'gardens',label:'Botanical gardens (soon)',file:null,rule:true,on:false,ready:false},
+ {id:'nps',label:'National parks (soon)',file:null,rule:false,on:false,ready:false}
+];
+
+let S={home:null,mus:null};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem('astcmap.zones')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('astcmap.zones',JSON.stringify(S))}catch(e){}};
+let filter='ok', places=[], zips=null, zipLoading=null, target=null, picking=null, sel=null;
+
+const map=L.map('map',{zoomControl:false,preferCanvas:true,worldCopyJump:true,minZoom:2,maxZoom:14,attributionControl:true}).fitBounds([[24.5,-124.5],[49.5,-67]]);
+map.attributionControl.setPrefix('Natural Earth · US Census · ASTC');
+L.control.zoom({position:'bottomright'}).addTo(map);
+const rend=L.canvas({padding:.5,tolerance:isDesk()?4:12});
+const baseG=L.layerGroup().addTo(map), ringG=L.layerGroup().addTo(map), ptG=L.layerGroup().addTo(map);
+let world=null, states=null;
+
+function styleBase(){
+ if(world)world.setStyle({renderer:rend,fillColor:css('--land'),fillOpacity:1,color:css('--line'),weight:.8});
+ if(states)states.setStyle({fillOpacity:0,color:css('--state'),weight:.8});
+ drawPoints(); drawRings();
+}
+new MutationObserver(styleBase).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',styleBase);
+
+function status(r){
+ const z=[S.home,S.mus].filter(Boolean);
+ const dh=S.home?miles(S.home.ll,[r.y,r.x]):null, dm=S.mus?miles(S.mus.ll,[r.y,r.x]):null;
+ const ex=r.layer.rule && ((dh!==null&&dh<=R_MI)||(dm!==null&&dm<=R_MI));
+ return {dh,dm,ex,any:z.length>0};
+}
+function popHtml(r){
+ const st=status(r);
+ const d=[st.dh!==null?`${Math.round(st.dh)} mi from home`:'',st.dm!==null?`${Math.round(st.dm)} mi from home museum`:''].filter(Boolean).join(' · ');
+ return `<div class="pop"><h3>${esc(r.n)}</h3><p>${esc(r.a)}</p>`+
+  (st.any?`<span class="tag ${st.ex?'no':'ok'}">${st.ex?'Excluded: inside a 90-mile zone':'Pass should work here'}</span>`:'')+
+  (d?`<p>${esc(d)}</p>`:'')+(r.p?`<p>Proof of residence required</p>`:'')+
+  `<div class="row">${r.u?`<a class="btn sm" href="${esc(r.u)}" target="_blank" rel="noopener">Website</a>`:''}<button class="btn sm pri" data-mymus="${r.i}">This is my home museum</button></div></div>`;
+}
+function drawPoints(){
+ ptG.clearLayers();
+ const ok=css('--ok'),no=css('--no'),card=css('--card');
+ for(const r of places){
+  if(!r.layer.on)continue;
+  const st=status(r), isMus=S.mus&&S.mus.i===r.i;
+  const m=L.circleMarker([r.y,r.x],{renderer:rend,radius:isMus?9:6,weight:isMus?3:1.5,color:isMus?css('--mus'):(st.ex?no:card),fillColor:st.ex?card:ok,fillOpacity:st.ex?.6:1,opacity:1});
+  if(st.ex)m.setStyle({color:no,weight:2});
+  m.bindPopup(()=>popHtml(r),{maxWidth:280,autoPanPaddingTopLeft:[10,80],autoPanPaddingBottomRight:[10,isDesk()?10:190]});
+  m.on('click',()=>{sel=r}); r.m=m; ptG.addLayer(m);
+ }
+}
+function drawRings(){
+ ringG.clearLayers();
+ for(const k of ['home','mus']){const z=S[k];if(!z)continue;
+  const c=k==='home'?css('--home'):css('--mus');
+  ringG.addLayer(L.circle(z.ll,{renderer:rend,radius:R_M,color:c,weight:2.5,fillColor:c,fillOpacity:.08,dashArray:k==='mus'?'8 6':null,interactive:false}));
+  ringG.addLayer(L.circleMarker(z.ll,{renderer:rend,radius:7,color:'#fff',weight:2,fillColor:c,fillOpacity:1,interactive:false}));
+ }
+}
+function render(){
+ for(const k of ['home','mus']){const v=$(k==='home'?'v-home':'v-mus');v.textContent=S[k]?S[k].label:'Not set';v.classList.toggle('empty',!S[k])}
+ const vis=places.filter(r=>r.layer.on).map(r=>({r,st:status(r)}));
+ const nOk=vis.filter(o=>!o.st.ex).length, any=!!(S.home||S.mus);
+ $('sum').innerHTML=any?`${nOk} of ${vis.length} places you can visit<small>${vis.length-nOk} excluded by your 90-mile zones</small>`:`${vis.length} places on the map<small>Set a home and a home museum to see where your pass works.</small>`;
+ const ref=S.home?.ll||S.mus?.ll;
+ let rows=vis.filter(o=>filter==='all'||(filter==='ok'?!o.st.ex:o.st.ex));
+ rows.forEach(o=>o.d=ref?miles(ref,[o.r.y,o.r.x]):null);
+ rows.sort((a,b)=>ref?a.d-b.d:(a.r.s+a.r.n).localeCompare(b.r.s+b.r.n));
+ $('listlab').textContent=ref?`Places, nearest ${S.home?'home':'home museum'} first`:'Places, by state';
+ $('list').innerHTML=rows.length?rows.map(o=>`<li><button data-go="${o.r.i}"><span class="dot ${o.st.ex?'no':''}"></span><span><b>${esc(o.r.n)}</b><small>${esc(o.r.c)}, ${esc(o.r.s)}</small></span><span class="d">${o.d!==null?Math.round(o.d)+' mi':''}</span></button></li>`).join(''):`<li class="note">No places match. ${filter==='no'?'Nothing is inside your zones.':'Try “All”.'}</li>`;
+ drawPoints(); drawRings();
+}
+function setZone(k,z){S[k]=z;save();render();setTarget(null);
+ const b=L.latLngBounds([]);for(const q of ['home','mus'])if(S[q])b.extend(L.latLng(S[q].ll).toBounds(R_M*2.2));
+ if(b.isValid())map.flyToBounds(b,{paddingTopLeft:[20,80],paddingBottomRight:[20,isDesk()?20:200],duration:.8});
+}
+$('layers').innerHTML=LAYERS.map(l=>`<button class="chip" data-layer="${l.id}" aria-pressed="${l.on}" ${l.ready?'':'disabled'}>${esc(l.label)}</button>`).join('');
+$('layers').addEventListener('click',e=>{const b=e.target.closest('[data-layer]');if(!b)return;const l=LAYERS.find(x=>x.id===b.dataset.layer);l.on=!l.on;b.setAttribute('aria-pressed',l.on);render()});
+$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;for(const c of $('filters').children)c.setAttribute('aria-pressed',c===b);render()});
+
+/* ---- search ---- */
+function loadZips(){
+ if(zipLoading)return zipLoading;
+ zipLoading=fetch('zips.csv').then(r=>r.text()).then(t=>{
+  const z=[],city=new Map();
+  for(const line of t.split('\n').slice(1)){const [zip,c,st,la,lo]=line.split(',');if(!zip)continue;const ll=[+la,+lo];z.push({zip,c,st,ll});const k=(c+', '+st).toLowerCase();if(!city.has(k))city.set(k,{c,st,ll})}
+  zips={z,city:[...city.values()]};if($('q').value)search();
+ }).catch(()=>{zipLoading=null});
+ return zipLoading;
+}
+function search(){
+ const q=$('q').value.trim().toLowerCase(), res=$('res');
+ if(q.length<2){res.style.display='none';res.innerHTML='';return}
+ const words=q.split(/\s+/);
+ const mus=places.filter(r=>words.every(w=>(r.n+' '+r.c+' '+r.s).toLowerCase().includes(w))).slice(0,8);
+ let pl=[];
+ if(zips){
+  if(/^\d{3,5}$/.test(q))pl=zips.z.filter(o=>o.zip.startsWith(q)).slice(0,6).map(o=>({t:o.zip,s:`${o.c}, ${o.st}`,ll:o.ll,label:`${o.zip} · ${o.c}, ${o.st}`}));
+  else{const [cq,sq]=q.split(',').map(s=>s.trim());pl=zips.city.filter(o=>o.c.toLowerCase().startsWith(cq)&&(!sq||o.st.toLowerCase().startsWith(sq))).slice(0,6).map(o=>({t:`${o.c}, ${o.st}`,s:'City',ll:o.ll,label:`${o.c}, ${o.st}`}))}
+ } else loadZips();
+ res._pl=pl;
+ const mh=mus.length?`<div class="h">ASTC science centers</div>`+mus.map(r=>`<button data-m="${r.i}"><b>${esc(r.n)}</b><small>${esc(r.c)}, ${esc(r.s)}</small></button>`).join(''):'';
+ res.innerHTML=(target==='mus'?mh:'')+(pl.length?`<div class="h">${target==='mus'?'Or pin a city or ZIP':target?'Places':'Places (tap to set as home)'}</div>`+pl.map((o,j)=>`<button data-pl="${j}"><b>${esc(o.t)}</b><small>${esc(o.s)}</small></button>`).join(''):'')+
+  (target==='mus'?'':mh)+
+  (!pl.length&&!mus.length?`<div class="h">${zips?'No matches. Try a ZIP code or a city name.':'Loading ZIP codes and cities…'}</div>`:'');
+ res.style.display='block';
+}
+let tmr;$('q').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(search,120)});
+$('q').addEventListener('focus',()=>{loadZips();if(!isDesk())sheet.set('peek');search()});
+$('sform').addEventListener('submit',e=>{e.preventDefault();const f=$('res').querySelector('button');if(f)f.click()});
+$('qx').addEventListener('click',()=>{$('q').value='';search();$('q').focus()});
+$('res').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.pl!==undefined){const o=$('res')._pl[+b.dataset.pl];setZone(target||'home',{label:o.label,ll:o.ll})}
+ else{const r=places[+b.dataset.m];
+  if(target==='mus')setZone('mus',{label:r.n,ll:[r.y,r.x],i:r.i});
+  else if(target==='home')setZone('home',{label:r.n,ll:[r.y,r.x]});
+  else focusPlace(r)}
+ $('q').value='';search();$('q').blur();
+});
+function setTarget(k){target=k;const t=$('target');t.style.display=k?'flex':'none';t.classList.toggle('mus',k==='mus');
+ $('ttext').textContent=k==='home'?'Choose your home: ZIP, city or a place':'Choose your home museum';
+ $('q').placeholder=k?(k==='home'?'Home ZIP or city':'Your home museum, or its city'):'Search museum, city or ZIP';if(k){$('q').focus()}}
+$('tcancel').addEventListener('click',()=>setTarget(null));
+function focusPlace(r){if(!r.layer.on){r.layer.on=true;render()}
+ if(!isDesk())sheet.set('peek');map.flyTo([r.y,r.x],Math.max(map.getZoom(),8),{duration:.7});map.once('moveend',()=>r.m&&r.m.openPopup())}
+
+/* ---- zone buttons, pick on map ---- */
+$('body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.set)setTarget(b.dataset.set);
+ if(b.dataset.pick){picking=b.dataset.pick;$('picktext').textContent=`Tap the map to set your ${picking==='home'?'home':'home museum location'}`;$('pick').style.display='flex';if(!isDesk())sheet.set('peek')}
+ if(b.dataset.clear){S[b.dataset.clear]=null;save();render()}
+ if(b.dataset.go)focusPlace(places[+b.dataset.go]);
+});
+$('pickx').addEventListener('click',()=>{picking=null;$('pick').style.display='none'});
+map.on('click',e=>{if(!picking)return;const k=picking;picking=null;$('pick').style.display='none';
+ setZone(k,{label:`Pin at ${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)}`,ll:[e.latlng.lat,e.latlng.lng]})});
+$('map').addEventListener('click',e=>{const b=e.target.closest('[data-mymus]');if(!b)return;const r=places[+b.dataset.mymus];map.closePopup();setZone('mus',{label:r.n,ll:[r.y,r.x],i:r.i})});
+
+/* ---- bottom sheet ---- */
+const sheet=(()=>{const el=$('sheet'),g=$('grab');let st='peek',y0=null,t0=0,base=0;
+ const H=()=>el.getBoundingClientRect().height, peekPx=()=>parseFloat(getComputedStyle(el).getPropertyValue('--peek'))||168;
+ const off={peek:()=>H()-peekPx(),half:()=>innerHeight*.4,full:()=>0};
+ function set(s){st=s;el.classList.remove('half','full');if(s!=='peek')el.classList.add(s);el.style.transform=''}
+ g.addEventListener('pointerdown',e=>{if(isDesk())return;y0=e.clientY;t0=Date.now();base=off[st]();el.classList.add('drag');g.setPointerCapture(e.pointerId)});
+ g.addEventListener('pointermove',e=>{if(y0===null)return;const y=Math.max(0,Math.min(off.peek(),base+e.clientY-y0));el.style.transform=`translateY(${y}px)`});
+ const end=e=>{if(y0===null)return;el.classList.remove('drag');const dy=e.clientY-y0,dt=Date.now()-t0;y0=null;
+  if(Math.abs(dy)<6&&dt<300){set(st==='peek'?'half':st==='half'?'full':'peek');return}
+  const y=base+dy,v=dy/dt,order=['full','half','peek'];
+  if(Math.abs(v)>.5){const i=order.indexOf(st)+(v>0?1:-1);set(order[Math.max(0,Math.min(2,i))]);return}
+  set(order.reduce((a,b)=>Math.abs(off[b]()-y)<Math.abs(off[a]()-y)?b:a))};
+ g.addEventListener('keydown',e=>{if(isDesk()||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();set(st==='peek'?'half':st==='half'?'full':'peek')});
+ g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+ return {set}})();
+
+/* ---- load data ---- */
+Promise.all([fetch('countries.json').then(r=>r.json()),fetch('states.json').then(r=>r.json()),...LAYERS.filter(l=>l.file).map(l=>fetch(l.file).then(r=>r.json()).then(a=>a.forEach(p=>{p.layer=l;p.i=places.length;places.push(p)})))])
+.then(([w,s])=>{
+ world=L.geoJSON(topojson.feature(w,w.objects.countries),{interactive:false}).addTo(baseG);
+ states=L.geoJSON(topojson.mesh(s,s.objects.states,(a,b)=>a!==b),{interactive:false}).addTo(baseG);
+ styleBase();render();$('load').remove();
+ if(S.home||S.mus){const b=L.latLngBounds([]);for(const q of ['home','mus'])if(S[q])b.extend(L.latLng(S[q].ll).toBounds(R_M*2.2));map.fitBounds(b)}
+ setTimeout(loadZips,1500);
+}).catch(err=>{$('load').textContent='The map data did not load. Please reload the page.'});
+}
+</script>
+</body>
+</html>
