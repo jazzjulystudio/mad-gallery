@@ -40,6 +40,8 @@ button,input{font-family:inherit}
 .namefield:focus-within{border-color:var(--forest)}
 .namefield label{font-size:15px;color:var(--muted);white-space:nowrap}
 .namefield input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-weight:600;font-size:20px;color:var(--ink);padding:10px 4px}
+.kidfield{flex:0 1 250px}
+.namefield input::placeholder{color:var(--muted);font-weight:400}
 .status{font-size:14px;color:var(--muted);min-width:9em}
 
 .btn{font-weight:500;font-size:17px;min-height:48px;padding:0 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
@@ -109,10 +111,21 @@ svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22p
   .stickers{grid-template-columns:repeat(4,1fr)}
   .brand span{display:none}
   .namefield{min-width:0}
+  .kidfield{flex:1 1 230px}
 }
 @media (max-width:420px){
   .stickers{grid-template-columns:repeat(3,1fr)}
   .tool{font-size:13px}
+}
+
+@page{size:landscape;margin:.4in}
+@media print{
+  html,body{background:#fff!important}
+  .top,.side,.hint,.selbar,.guide{display:none!important}
+  .app{display:block;max-width:none;padding:0;margin:0}
+  .main{display:block}
+  .mapwrap{border:0;border-radius:0;break-inside:avoid}
+  #map{width:100%;max-height:7.5in}
 }
 </style>
 </head>
@@ -127,8 +140,13 @@ svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22p
       <label for="parkName">Park name</label>
       <input id="parkName" maxlength="40" autocomplete="off">
     </div>
+    <div class="namefield kidfield">
+      <label for="kidName">Made by</label>
+      <input id="kidName" maxlength="24" autocomplete="off" placeholder="Your first name">
+    </div>
     <button class="btn" id="undoBtn" disabled>↶ Undo</button>
     <button class="btn primary" id="surpriseBtn">🎲 Surprise park</button>
+    <button class="btn" id="printBtn" title="Print your park, or choose Save as PDF in the print window">🖨️ Print to PDF</button>
     <button class="btn" id="clearBtn">Start over</button>
     <span class="status" id="status" aria-live="polite"></span>
   </header>
@@ -394,7 +412,7 @@ const nid=()=>'o'+Date.now().toString(36)+(uid++);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const find=id=>state.items.find(o=>o.id===id)||state.paths.find(o=>o.id===id);
-const blank=()=>({name:'Whispering Pines National Park',terrain:'meadow',items:[],paths:[]});
+const blank=()=>({name:'Whispering Pines National Park',kid:'',terrain:'meadow',items:[],paths:[]});
 
 function setStatus(t){$('status').textContent=t}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));setStatus('Saved on this device')}catch(e){setStatus('')}}
@@ -459,6 +477,13 @@ function renderSign(){
   <rect x="${x}" y="16" width="${w}" height="62" rx="12" fill="#8B5A2B" stroke="#5E3A1A" stroke-width="5"/>
   <path d="M${x+16} 30H${x+w*.4}M${x+w*.55} 66H${x+w-16}" stroke="#7A4E24" stroke-width="2.5" stroke-linecap="round"/>
   <text x="${W/2}" y="48" text-anchor="middle" dominant-baseline="central" class="signtext">${esc(name)}</text>`;
+  const kid=(state.kid||'').trim();
+  if(kid){
+    const t='by '+kid,kw=Math.max(130,t.length*14+44),kx=(W-kw)/2;
+    signG.innerHTML+=`<path d="M${kx+24} 78V92M${kx+kw-24} 78V92" stroke="#5E3A1A" stroke-width="4"/>
+    <rect x="${kx}" y="90" width="${kw}" height="42" rx="10" fill="#A06A35" stroke="#5E3A1A" stroke-width="4"/>
+    <text x="${W/2}" y="112" text-anchor="middle" dominant-baseline="central" class="signtext" style="font-size:24px">${esc(t)}</text>`;
+  }
 }
 function renderScene(){
   bg.setAttribute('fill',`url(#pat-${state.terrain})`);
@@ -526,7 +551,7 @@ function renderGuide(){
   $('named').innerHTML=named.length?`<strong>Named places:</strong> ${named.join(', ')}`:'';
 }
 function renderAll(){
-  $('parkName').value=state.name;
+  $('parkName').value=state.name;$('kidName').value=state.kid||'';
   renderScene();renderGuide();renderSelbar();renderGrounds();updateUndo();
 }
 
@@ -604,6 +629,15 @@ $('grounds').addEventListener('click',e=>{
 });
 $('parkName').addEventListener('focus',()=>commit());
 $('parkName').addEventListener('input',e=>{state.name=e.target.value;renderSign();save()});
+$('kidName').addEventListener('focus',()=>commit());
+$('kidName').addEventListener('input',e=>{state.kid=e.target.value;renderSign();save()});
+$('printBtn').addEventListener('click',()=>{
+  setMode('move');select(null);
+  const old=document.title,kid=(state.kid||'').trim();
+  document.title=((state.name||'').trim()||'My National Park')+(kid?' by '+kid:'');
+  window.addEventListener('afterprint',()=>{document.title=old},{once:true});
+  window.print();
+});
 $('undoBtn').addEventListener('click',undo);
 $('surpriseBtn').addEventListener('click',()=>{commit();surprise();renderAll();save()});
 let clearTimer=null;
