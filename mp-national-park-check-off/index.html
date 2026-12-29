@@ -847,38 +847,73 @@ function initMap(){
   loadParkLayers();
 }
 
-async function fetchFeatures(url){
+// Outlines are big files from government servers, so a copy is kept in the
+// visitor's browser for 30 days. This is map data only: visited parks are
+// still stored nowhere but the link.
+const OUTLINE_CACHE = 'park-outlines-v1';
+const OUTLINE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+
+async function cachedFeatures(url){
+  try{
+    const hit = await (await caches.open(OUTLINE_CACHE)).match(url);
+    if(hit && Date.now() - Number(hit.headers.get('x-saved')) < OUTLINE_MAX_AGE) return (await hit.json()).features;
+  }catch(e){ /* no cache available — just download */ }
+  return null;
+}
+
+async function fetchFeatures(url, keep){
   try{
     const res = await fetch(url);
     if(res.ok){
-      const geojson = await res.json();
-      if(geojson && Array.isArray(geojson.features)) return geojson.features;
+      const text = await res.text();
+      const geojson = JSON.parse(text);
+      if(geojson && Array.isArray(geojson.features) && geojson.features.length){
+        if(keep){
+          try{
+            const box = await caches.open(OUTLINE_CACHE);
+            await box.put(url, new Response(text, { headers: { 'content-type': 'application/json', 'x-saved': String(Date.now()) } }));
+          }catch(e){ /* storage full or unavailable — not fatal */ }
+        }
+        return geojson.features;
+      }
     }
   }catch(e){
     // Boundary service unreachable (offline, blocked, CORS, etc.) — parks
-    // from that country will fall back to simple point markers below.
+    // from that country keep their simple point markers.
   }
   return [];
 }
 
-async function loadParkLayers(){
-  const [usFeatures, caFeatures] = await Promise.all([
-    fetchFeatures(BOUNDARY_SERVICE_US),
-    fetchFeatures(BOUNDARY_SERVICE_CA)
-  ]);
+// Same request with much less detail, so rough shapes arrive sooner.
+function roughUrl(url){
+  return url.replace('maxAllowableOffset=0.0015', 'maxAllowableOffset=0.01').replace('geometryPrecision=4', 'geometryPrecision=3');
+}
 
+function drawOutlines(country, features){
+  if(!features.length) return;
   PARKS.forEach(park => {
-    const features = park.country === "ca" ? caFeatures : usFeatures;
-    const feature = features.length ? findMatchingFeature(park, features) : null;
-    if(feature){
-      addBoundaryLayer(park, feature);
-    }else{
-      addPointFallback(park);
-    }
+    if(park.country !== country) return;
+    const feature = findMatchingFeature(park, features);
+    if(feature && feature.geometry) addBoundaryLayer(park, feature);
   });
+  applyCountryVisibility();
+}
 
+async function loadCountry(country, url){
+  const saved = await cachedFeatures(url);
+  if(saved){ drawOutlines(country, saved); return; }
+  drawOutlines(country, await fetchFeatures(roughUrl(url), false));
+  drawOutlines(country, await fetchFeatures(url, true));
+}
+
+// Every park shows as a dot straight away; each country's outlines then
+// replace the dots as soon as they arrive, without waiting for the other.
+function loadParkLayers(){
+  PARKS.forEach(addPointFallback);
   applyCountryVisibility();
   render();
+  loadCountry('us', BOUNDARY_SERVICE_US);
+  loadCountry('ca', BOUNDARY_SERVICE_CA);
 }
 
 // Parks whose boundary sits right up against a neighboring park (e.g.
@@ -888,9 +923,13 @@ async function loadParkLayers(){
 const LABEL_BELOW = new Set(["sequoia", "grand-teton", "grand-canyon", "canyonlands", "guadalupe-mountains", "everglades"]);
 
 function addBoundaryLayer(park, feature){
-  const group = L.geoJSON(feature, { style: boundaryStyle(false) }).addTo(map);
-  const shapeLayer = group.getLayers()[0]; // the actual Polygon/MultiPolygon layer
-  if(!shapeLayer){ addPointFallback(park); return; }
+  const isV = visited.has(park.id);
+  const shapeLayer = L.geoJSON(feature, { style: boundaryStyle(isV) }).getLayers()[0]; // the actual Polygon/MultiPolygon layer
+  if(!shapeLayer || !shapeLayer.getBounds || !shapeLayer.getBounds().isValid()) return; // keep what is already shown
+  const old = parkLayers[park.id];
+  const popupWasOpen = !!(old && old.layer.isPopupOpen && old.layer.isPopupOpen());
+  if(old) [old.layer, old.labelLayer].forEach(l => { if(l && map.hasLayer(l)) map.removeLayer(l); });
+  shapeLayer.addTo(map);
   const bounds = shapeLayer.getBounds();
   const center = bounds.getCenter();
   shapeLayer.bindPopup(popupHtml(park));
@@ -912,10 +951,11 @@ function addBoundaryLayer(park, feature){
     permanent: true,
     direction: below ? 'bottom' : 'top',
     offset: below ? [0, -12] : [0, 12],
-    className: 'park-label label-unvisited'
+    className: 'park-label ' + (isV ? 'label-visited' : 'label-unvisited')
   });
 
   parkLayers[park.id] = { layer: shapeLayer, labelLayer: labelAnchor, isBoundary: true, center: [center.lat, center.lng] };
+  if(popupWasOpen) shapeLayer.openPopup();
 }
 
 function addPointFallback(park){
@@ -925,7 +965,7 @@ function addPointFallback(park){
   layer.bindTooltip(park.name, {
     permanent: true,
     direction: 'top',
-    offset: [0, 10],
+    offset: [0, 0],
     className: 'park-label label-unvisited'
   });
   parkLayers[park.id] = { layer, labelLayer: layer, isBoundary: false, center: [park.lat, park.lon] };
