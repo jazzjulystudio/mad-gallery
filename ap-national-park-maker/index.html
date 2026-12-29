@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My National Park Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E4EFD8; --panel:#FFFFFF; --ink:#1D3A2A; --muted:#51705C; --line:#C6D9B6;
+  --forest:#1F4D35; --forest-ink:#FFFFFF; --sun:#F4C542; --sun-soft:#FFF3C4; --sun-ink:#3A2A00;
+  --water:#2E86C1; --danger:#C8452F; --chip:#F1F7EA;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12221A; --panel:#1B3126; --ink:#EAF4E4; --muted:#A6C1AB; --line:#2E4A3A;
+    --forest:#76C48F; --forest-ink:#0E1F15; --chip:#22392C;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12221A; --panel:#1B3126; --ink:#EAF4E4; --muted:#A6C1AB; --line:#2E4A3A;
+  --forest:#76C48F; --forest-ink:#0E1F15; --chip:#22392C;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif;font-size:17px;line-height:1.4}
+button,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+
+.app{max-width:1480px;margin:0 auto;padding:16px;display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-areas:"top top" "side main";gap:16px}
+.top{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;color:var(--forest);margin:0 6px 0 0}
+.brand svg{width:44px;height:44px;flex:none}
+.namefield{flex:1 1 300px;display:flex;align-items:center;gap:8px;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:2px 8px 2px 14px}
+.namefield:focus-within{border-color:var(--forest)}
+.namefield label{font-size:15px;color:var(--muted);white-space:nowrap}
+.namefield input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-weight:600;font-size:20px;color:var(--ink);padding:10px 4px}
+.status{font-size:14px;color:var(--muted);min-width:9em}
+
+.btn{font-weight:500;font-size:17px;min-height:48px;padding:0 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--forest)}
+.btn:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.btn.primary{background:var(--sun);border-color:#D9A81E;color:var(--sun-ink)}
+.btn.armed{background:var(--danger);border-color:var(--danger);color:#fff}
+
+.side{grid-area:side;display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--panel);border-radius:18px;padding:14px;border:2px solid var(--line)}
+.panel h2{font-size:18px;margin:0 0 10px;font-weight:600}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:74px;border-radius:14px;border:2px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;font-size:15px;font-weight:500}
+.tool svg{width:34px;height:34px}
+.tool[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--forest-ink)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 8px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-size:15px;font-weight:500}
+.tab svg{width:26px;height:26px}
+.tab .emo{font-size:20px}
+.tab[aria-selected="true"]{background:var(--chip);border-color:var(--forest)}
+.stickers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.sticker{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 6px;border-radius:14px;border:2px solid transparent;background:var(--chip);cursor:pointer;font-size:14px;font-weight:500;color:var(--ink);line-height:1.15;text-align:center}
+.sticker svg{width:54px;height:54px}
+.sticker .emo{font-size:38px;line-height:54px;height:54px}
+.sticker:hover{border-color:var(--line)}
+.sticker[aria-pressed="true"]{border-color:var(--sun);background:var(--sun-soft);color:var(--sun-ink);box-shadow:0 0 0 3px rgba(244,197,66,.35)}
+.note{font-size:14px;color:var(--muted);margin:10px 2px 0}
+.grounds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ground{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid transparent;background:none;color:var(--ink);cursor:pointer;font-size:14px;padding:4px;border-radius:12px}
+.ground span.sw{width:42px;height:42px;border-radius:50%;border:3px solid rgba(0,0,0,.12)}
+.ground[aria-pressed="true"]{border-color:var(--forest)}
+
+.main{grid-area:main;display:flex;flex-direction:column;gap:12px;min-width:0}
+.hint{font-size:17px;color:var(--muted);margin:0;min-height:24px}
+.selbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--sun-soft);color:var(--sun-ink);border:2px solid var(--sun);border-radius:16px;padding:8px 10px}
+.selbar[hidden]{display:none}
+.selbar .what{font-weight:600;font-size:18px;margin-right:4px}
+.selbar input{font-size:17px;min-height:44px;border-radius:12px;border:2px solid #E3C66A;padding:0 12px;min-width:0;width:13em;background:#fff;color:#1D3A2A}
+.selbar .btn{min-height:44px;background:#fff;border-color:#E3C66A;color:var(--sun-ink)}
+.selbar .btn.remove{background:var(--danger);border-color:var(--danger);color:#fff}
+.mapwrap{border-radius:22px;overflow:hidden;border:5px solid var(--forest);background:#BFDC8E;line-height:0}
+#map{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#map[data-mode="move"]{cursor:grab}
+#map[data-mode="stamp"],#map[data-mode="river"],#map[data-mode="trail"],#map[data-mode="lake"]{cursor:crosshair}
+
+.guide h2{margin:0 0 2px}
+.guide .sub{margin:0 0 12px;color:var(--muted);font-size:15px}
+.guide ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 16px}
+.guide li{display:flex;align-items:center;gap:8px;font-size:16px}
+.gi{width:32px;height:32px;display:inline-grid;place-items:center;font-size:24px;flex:none}
+.gi svg{width:32px;height:32px}
+.guide li b{margin-left:auto;font-weight:600;color:var(--forest)}
+.named{margin-top:12px;font-size:15px;color:var(--muted)}
+.named strong{color:var(--ink);font-weight:500}
+
+svg text.lbl{font-family:"Fredoka","Trebuchet MS",sans-serif;font-weight:600;font-size:19px;fill:#1D3A2A;stroke:#FFFFFF;stroke-width:5px;paint-order:stroke;text-anchor:middle;pointer-events:none}
+svg text.lbl.water{fill:#134A70}
+svg text.signtext{font-family:"Fredoka","Trebuchet MS",sans-serif;font-weight:600;font-size:32px;fill:#FFF4D6}
+svg text.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22px;fill:#1F4D35}
+.pop-in{animation:pop .32s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
+@keyframes pop{from{transform:scale(.2)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pop-in{animation:none}}
+
+@media (max-width:880px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "main" "side";padding:10px;gap:12px}
+  .stickers{grid-template-columns:repeat(4,1fr)}
+  .brand span{display:none}
+  .namefield{min-width:0}
+}
+@media (max-width:420px){
+  .stickers{grid-template-columns:repeat(3,1fr)}
+  .tool{font-size:13px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1 class="brand">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#sym-pine"/></svg>
+      <span>Park Maker</span>
+    </h1>
+    <div class="namefield">
+      <label for="parkName">Park name</label>
+      <input id="parkName" maxlength="40" autocomplete="off">
+    </div>
+    <button class="btn" id="undoBtn" disabled>↶ Undo</button>
+    <button class="btn primary" id="surpriseBtn">🎲 Surprise park</button>
+    <button class="btn" id="clearBtn">Start over</button>
+    <span class="status" id="status" aria-live="polite"></span>
+  </header>
+
+  <aside class="side">
+    <section class="panel">
+      <h2>Tools</h2>
+      <div class="tools" id="tools">
+        <button class="tool" data-mode="move" aria-pressed="true">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 22V10a2.5 2.5 0 015 0v9M19 18V7a2.5 2.5 0 015 0v11M24 18V9a2.5 2.5 0 015 0v12c0 7-4 12-11 12-5 0-7-3-10-8l-3-5a2.4 2.4 0 014-2.6L14 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Move
+        </button>
+        <button class="tool" data-mode="river" aria-pressed="false">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 34C14 30 8 22 18 18S26 8 34 6" fill="none" stroke="#2E86C1" stroke-width="6" stroke-linecap="round"/></svg>
+          River
+        </button>
+        <button class="tool" data-mode="trail" aria-pressed="false">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 34C14 30 8 22 18 18S26 8 34 6" fill="none" stroke="#9A6234" stroke-width="4" stroke-dasharray="5 5" stroke-linecap="round"/></svg>
+          Trail
+        </button>
+        <button class="tool" data-mode="lake" aria-pressed="false">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 20c0-8 8-12 15-11s11 6 10 12-7 10-14 10S8 27 8 20z" fill="#4FA8D8" stroke="#2E7FB0" stroke-width="2.5"/></svg>
+          Lake
+        </button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Stickers</h2>
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="stickers" id="stickers"></div>
+      <p class="note" id="catNote"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Ground</h2>
+      <div class="grounds" id="grounds"></div>
+    </section>
+  </aside>
+
+  <main class="main">
+    <p class="hint" id="hint"></p>
+    <div class="selbar" id="selbar" hidden>
+      <span class="what" id="selName"></span>
+      <input id="lblInput" maxlength="24" placeholder="Give it a name" aria-label="Name for this thing">
+      <button class="btn" data-act="smaller">Smaller</button>
+      <button class="btn" data-act="bigger">Bigger</button>
+      <button class="btn" data-act="flip">Flip</button>
+      <button class="btn remove" data-act="remove">Remove</button>
+      <button class="btn" data-act="done">Done</button>
+    </div>
+    <div class="mapwrap">
+      <svg id="map" viewBox="0 0 1200 800" data-mode="move" role="img" aria-label="Your national park map">
+        <defs>
+          <pattern id="pat-meadow" width="70" height="70" patternUnits="userSpaceOnUse">
+            <rect width="70" height="70" fill="#BFDC8E"/>
+            <path d="M12 24l3-8 3 8M45 55l3-8 3 8M55 18l2-6 2 6" stroke="#9CC56B" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          </pattern>
+          <pattern id="pat-forest" width="70" height="70" patternUnits="userSpaceOnUse">
+            <rect width="70" height="70" fill="#8CC07A"/>
+            <path d="M12 24l3-8 3 8M45 55l3-8 3 8M55 18l2-6 2 6" stroke="#6DA35B" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          </pattern>
+          <pattern id="pat-desert" width="70" height="70" patternUnits="userSpaceOnUse">
+            <rect width="70" height="70" fill="#EDCD92"/>
+            <circle cx="14" cy="20" r="2.2" fill="#D8B26F"/><circle cx="48" cy="52" r="2.2" fill="#D8B26F"/><circle cx="56" cy="14" r="1.6" fill="#D8B26F"/>
+            <path d="M20 58q6-4 12 0" stroke="#DDB977" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </pattern>
+          <pattern id="pat-snow" width="70" height="70" patternUnits="userSpaceOnUse">
+            <rect width="70" height="70" fill="#EEF5F8"/>
+            <path d="M15 14v10M10 19h10M50 46v8M46 50h8" stroke="#CFE0EA" stroke-width="2" stroke-linecap="round"/>
+          </pattern>
+
+          <symbol id="sym-pine" viewBox="0 0 100 100">
+            <rect x="45" y="70" width="10" height="22" rx="2" fill="#6B4226"/>
+            <polygon points="50,4 76,40 64,40 84,72 16,72 36,40 24,40" fill="#2E6B3F"/>
+            <polygon points="50,4 50,72 16,72 36,40 24,40" fill="#3A8150"/>
+          </symbol>
+          <symbol id="sym-oak" viewBox="0 0 100 100">
+            <rect x="44" y="52" width="12" height="40" rx="3" fill="#7A4E2D"/>
+            <circle cx="28" cy="50" r="18" fill="#4C9A45"/><circle cx="72" cy="50" r="18" fill="#4C9A45"/>
+            <circle cx="50" cy="38" r="28" fill="#4C9A45"/><circle cx="40" cy="30" r="11" fill="#6DB85C"/>
+          </symbol>
+          <symbol id="sym-birch" viewBox="0 0 100 100">
+            <rect x="46" y="44" width="8" height="48" fill="#F5F2EA" stroke="#6B6B6B" stroke-width="1.5"/>
+            <rect x="46" y="58" width="5" height="2.5" fill="#333"/><rect x="49" y="72" width="5" height="2.5" fill="#333"/><rect x="46" y="84" width="4" height="2" fill="#333"/>
+            <ellipse cx="50" cy="32" rx="22" ry="28" fill="#A3CF5E"/><ellipse cx="44" cy="24" rx="8" ry="10" fill="#C2E27F"/>
+          </symbol>
+          <symbol id="sym-palm" viewBox="0 0 100 100">
+            <path d="M54 94Q44 64 52 32" stroke="#9B6B3C" stroke-width="8" fill="none" stroke-linecap="round"/>
+            <path d="M52 32Q30 14 8 30Q30 26 52 32Z" fill="#3E9B4F"/><path d="M52 32Q74 14 94 28Q72 26 52 32Z" fill="#3E9B4F"/>
+            <path d="M52 32Q34 36 22 58Q38 40 52 32Z" fill="#4DB05E"/><path d="M52 32Q70 36 82 58Q66 40 52 32Z" fill="#4DB05E"/>
+            <path d="M52 32Q50 12 58 4Q56 18 52 32Z" fill="#4DB05E"/>
+            <circle cx="48" cy="36" r="4" fill="#6B4226"/><circle cx="56" cy="37" r="4" fill="#6B4226"/>
+          </symbol>
+          <symbol id="sym-cactus" viewBox="0 0 100 100">
+            <path d="M42 58H30Q24 58 24 52V38" stroke="#4F9A5A" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M58 48H70Q76 48 76 42V30" stroke="#4F9A5A" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="42" y="22" width="16" height="72" rx="8" fill="#4F9A5A"/>
+            <line x1="50" y1="30" x2="50" y2="88" stroke="#3D7F47" stroke-width="2"/>
+            <circle cx="50" cy="20" r="5" fill="#F06CA0"/>
+          </symbol>
+          <symbol id="sym-bush" viewBox="0 0 100 100">
+            <circle cx="32" cy="68" r="20" fill="#5DA84E"/><circle cx="68" cy="68" r="20" fill="#5DA84E"/><circle cx="50" cy="56" r="24" fill="#6CB85C"/>
+            <circle cx="40" cy="60" r="3.5" fill="#D8433B"/><circle cx="60" cy="52" r="3.5" fill="#D8433B"/><circle cx="66" cy="70" r="3.5" fill="#D8433B"/><circle cx="30" cy="74" r="3.5" fill="#D8433B"/>
+          </symbol>
+          <symbol id="sym-flowers" viewBox="0 0 100 100">
+            <g stroke="#4F9A5A" stroke-width="3.5" stroke-linecap="round"><line x1="28" y1="92" x2="30" y2="60"/><line x1="50" y1="92" x2="50" y2="48"/><line x1="72" y1="92" x2="70" y2="62"/></g>
+            <circle cx="30" cy="58" r="11" fill="#F28CB1"/><circle cx="30" cy="58" r="4" fill="#F4C542"/>
+            <circle cx="50" cy="44" r="12" fill="#9C7BD8"/><circle cx="50" cy="44" r="4.5" fill="#F4C542"/>
+            <circle cx="70" cy="60" r="11" fill="#F6874A"/><circle cx="70" cy="60" r="4" fill="#FFF4D6"/>
+          </symbol>
+          <symbol id="sym-mountain" viewBox="0 0 100 100">
+            <polygon points="50,8 96,92 4,92" fill="#8C93A3"/>
+            <polygon points="50,8 96,92 58,92" fill="#6E7585"/>
+            <polygon points="50,8 65,35 58,31 51,39 43,31 35,35" fill="#FFFFFF"/>
+          </symbol>
+          <symbol id="sym-hill" viewBox="0 0 100 100">
+            <path d="M2 92Q50 18 98 92Z" fill="#6FAE55"/>
+            <path d="M22 72Q38 48 54 42" stroke="#8DC76E" stroke-width="5" fill="none" stroke-linecap="round"/>
+          </symbol>
+          <symbol id="sym-volcano" viewBox="0 0 100 100">
+            <circle cx="44" cy="12" r="7" fill="#B8B8B8"/><circle cx="56" cy="8" r="6" fill="#CFCFCF"/>
+            <polygon points="38,24 62,24 94,92 6,92" fill="#7A5236"/>
+            <polygon points="62,24 94,92 70,92" fill="#5F3E28"/>
+            <path d="M38 24H62L58 38L52 30L48 46L42 32Z" fill="#E8502B"/>
+          </symbol>
+          <symbol id="sym-rock" viewBox="0 0 100 100">
+            <path d="M12 88L20 56L42 40L66 44L86 62L90 88Z" fill="#9A9A92"/>
+            <path d="M42 40L66 44L86 62L90 88L60 88L56 58Z" fill="#7E7E76"/>
+          </symbol>
+          <symbol id="sym-cave" viewBox="0 0 100 100">
+            <path d="M4 92Q10 30 50 24Q90 30 96 92Z" fill="#8F8578"/>
+            <path d="M60 30Q88 36 96 92H78Q74 50 60 30Z" fill="#7A7064"/>
+            <path d="M30 92Q32 56 50 54Q68 56 70 92Z" fill="#2B2420"/>
+          </symbol>
+          <symbol id="sym-waterfall" viewBox="0 0 100 100">
+            <rect x="10" y="8" width="80" height="58" rx="8" fill="#8C7B6B"/>
+            <rect x="10" y="8" width="80" height="12" rx="6" fill="#5FA54E"/>
+            <rect x="36" y="14" width="28" height="66" fill="#5DB3E4"/>
+            <g stroke="#E6F6FF" stroke-width="3" stroke-linecap="round"><line x1="42" y1="24" x2="42" y2="44"/><line x1="50" y1="34" x2="50" y2="62"/><line x1="58" y1="22" x2="58" y2="50"/></g>
+            <ellipse cx="50" cy="82" rx="40" ry="12" fill="#3E9BD1"/>
+            <circle cx="36" cy="77" r="5" fill="#fff"/><circle cx="50" cy="75" r="6" fill="#fff"/><circle cx="64" cy="77" r="5" fill="#fff"/>
+          </symbol>
+          <symbol id="sym-pond" viewBox="0 0 100 100">
+            <ellipse cx="50" cy="60" rx="44" ry="28" fill="#3E9BD1"/><ellipse cx="50" cy="58" rx="36" ry="21" fill="#62B5E2"/>
+            <path d="M28 56q8-4 16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M66 57a7 7 0 1 0 6 3l-6 4z" fill="#5DA84E"/>
+          </symbol>
+          <symbol id="sym-geyser" viewBox="0 0 100 100">
+            <path d="M50 82Q36 50 44 20Q50 4 56 20Q64 50 50 82Z" fill="#BFE6FA"/>
+            <path d="M50 82Q44 54 48 30Q50 22 52 30Q56 54 50 82Z" fill="#fff"/>
+            <circle cx="30" cy="30" r="4" fill="#BFE6FA"/><circle cx="70" cy="26" r="5" fill="#BFE6FA"/><circle cx="26" cy="50" r="3" fill="#BFE6FA"/><circle cx="74" cy="46" r="3" fill="#BFE6FA"/>
+            <ellipse cx="50" cy="86" rx="38" ry="10" fill="#C9B48A"/><ellipse cx="50" cy="85" rx="22" ry="5" fill="#5DB3E4"/>
+          </symbol>
+          <symbol id="sym-bridge" viewBox="0 0 100 100">
+            <path d="M4 70Q50 30 96 70" stroke="#8A5A2F" stroke-width="12" fill="none"/>
+            <path d="M4 56Q50 16 96 56" stroke="#6B4226" stroke-width="4" fill="none"/>
+            <g stroke="#6B4226" stroke-width="3.5"><line x1="28" y1="41" x2="28" y2="55"/><line x1="50" y1="36" x2="50" y2="50"/><line x1="72" y1="41" x2="72" y2="55"/></g>
+          </symbol>
+          <symbol id="sym-tent" viewBox="0 0 100 100">
+            <polygon points="50,14 90,84 10,84" fill="#F28C28"/>
+            <polygon points="50,14 90,84 60,84" fill="#D9701A"/>
+            <polygon points="50,40 62,84 38,84" fill="#6B3410"/>
+            <line x1="6" y1="86" x2="94" y2="86" stroke="#6B4226" stroke-width="4" stroke-linecap="round"/>
+          </symbol>
+          <symbol id="sym-campfire" viewBox="0 0 100 100">
+            <rect x="18" y="74" width="64" height="10" rx="5" fill="#7A4E2D" transform="rotate(-14 50 79)"/>
+            <rect x="18" y="74" width="64" height="10" rx="5" fill="#8F5E36" transform="rotate(14 50 79)"/>
+            <path d="M50 14C66 34 72 48 64 64C60 72 40 72 36 64C28 48 40 38 42 26C46 36 50 38 50 14Z" fill="#F26B21"/>
+            <path d="M50 38C58 50 60 58 56 66C52 70 46 70 44 66C40 58 46 50 50 38Z" fill="#F4C542"/>
+          </symbol>
+          <symbol id="sym-cabin" viewBox="0 0 100 100">
+            <rect x="66" y="20" width="9" height="18" fill="#6B6B6B"/>
+            <rect x="18" y="46" width="64" height="44" fill="#9A6234"/>
+            <g stroke="#7A4A22" stroke-width="2"><line x1="18" y1="58" x2="82" y2="58"/><line x1="18" y1="70" x2="82" y2="70"/><line x1="18" y1="82" x2="82" y2="82"/></g>
+            <polygon points="10,48 50,16 90,48" fill="#A63A2B"/>
+            <rect x="44" y="62" width="16" height="28" fill="#5A3416"/>
+            <rect x="24" y="58" width="13" height="12" fill="#F7E08A" stroke="#5A3416" stroke-width="2"/>
+          </symbol>
+          <symbol id="sym-ranger" viewBox="0 0 100 100">
+            <line x1="86" y1="6" x2="86" y2="50" stroke="#555" stroke-width="3"/>
+            <polygon points="86,6 70,12 86,18" fill="#F4C542"/>
+            <rect x="14" y="50" width="72" height="40" fill="#6B8E4E"/>
+            <polygon points="6,52 50,26 94,52" fill="#3D5A2A"/>
+            <rect x="42" y="66" width="16" height="24" fill="#3D2A16"/>
+            <rect x="20" y="60" width="14" height="12" fill="#F7E08A"/><rect x="66" y="60" width="14" height="12" fill="#F7E08A"/>
+          </symbol>
+          <symbol id="sym-picnic" viewBox="0 0 100 100">
+            <g stroke="#7A4E2D" stroke-width="6" stroke-linecap="round"><line x1="26" y1="54" x2="18" y2="90"/><line x1="74" y1="54" x2="82" y2="90"/></g>
+            <rect x="12" y="44" width="76" height="10" rx="3" fill="#A0693A"/>
+            <rect x="30" y="39" width="40" height="6" rx="2" fill="#D8433B"/>
+            <rect x="4" y="66" width="92" height="7" rx="3" fill="#8A5A2F"/>
+          </symbol>
+          <symbol id="sym-tower" viewBox="0 0 100 100">
+            <g stroke="#7A4E2D" stroke-width="4"><line x1="30" y1="92" x2="40" y2="40"/><line x1="70" y1="92" x2="60" y2="40"/><line x1="33" y1="76" x2="67" y2="60"/><line x1="67" y1="76" x2="33" y2="60"/></g>
+            <rect x="30" y="24" width="40" height="18" fill="#C98D4E"/><rect x="36" y="28" width="28" height="9" fill="#BFE6FA"/>
+            <polygon points="26,26 50,8 74,26" fill="#A63A2B"/>
+          </symbol>
+          <symbol id="sym-sign" viewBox="0 0 100 100">
+            <rect x="46" y="40" width="8" height="52" fill="#6B4226"/>
+            <path d="M14 18H76L90 32L76 46H14Z" fill="#A0693A" stroke="#6B4226" stroke-width="3"/>
+            <line x1="24" y1="32" x2="66" y2="32" stroke="#FFF4D6" stroke-width="4" stroke-linecap="round"/>
+          </symbol>
+        </defs>
+        <rect id="bg" width="1200" height="800" fill="url(#pat-meadow)"/>
+        <g id="scene"></g>
+        <g id="overlay" pointer-events="none">
+          <rect x="10" y="10" width="1180" height="780" rx="18" fill="none" stroke="#FFF8E6" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" opacity=".8"/>
+          <g transform="translate(1122 718)">
+            <circle r="44" fill="#FFF8E6" stroke="#1F4D35" stroke-width="4"/>
+            <polygon points="0,-36 8,0 0,36 -8,0" fill="#1F4D35"/>
+            <polygon points="-36,0 0,-8 36,0 0,8" fill="#7A9A83"/>
+            <polygon points="0,-36 8,0 -8,0" fill="#C8452F"/>
+            <circle r="4" fill="#FFF8E6"/>
+            <text y="-52" text-anchor="middle" class="compassN">N</text>
+          </g>
+          <g id="sign"></g>
+        </g>
+        <g id="ghost" pointer-events="none" opacity=".55" style="display:none"></g>
+      </svg>
+    </div>
+    <section class="panel guide">
+      <h2>Park guide</h2>
+      <p class="sub" id="guideSub"></p>
+      <ul id="guideList"></ul>
+      <div class="named" id="named"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+const W=1200,H=800;
+const CATS=[
+  {id:'land',name:'Land',icon:'mountain',items:[['mountain','Mountain',1.6],['hill','Hill',1.3],['volcano','Volcano',1.5],['rock','Big rock',.8],['cave','Cave',1]]},
+  {id:'water',name:'Water',icon:'waterfall',note:'Use the River and Lake tools above to draw your own water.',items:[['waterfall','Waterfall',1.1],['pond','Pond',1],['geyser','Geyser',1],['bridge','Bridge',.9]]},
+  {id:'trees',name:'Trees',icon:'pine',items:[['pine','Pine tree',.8],['oak','Oak tree',.85],['birch','Birch tree',.8],['palm','Palm tree',.85],['cactus','Cactus',.75],['bush','Berry bush',.6],['flowers','Wildflowers',.55]]},
+  {id:'camp',name:'Camping',icon:'tent',items:[['tent','Tent',.8],['campfire','Campfire',.6],['cabin','Cabin',.9],['ranger','Ranger station',1],['picnic','Picnic table',.65],['tower','Lookout tower',1],['sign','Trail sign',.6]]},
+  {id:'animals',name:'Animals',emojiIcon:'🐻',items:[
+    ['bear','Bear',.8,'🐻'],['deer','Deer',.8,'🦌'],['wolf','Wolf',.8,'🐺'],['fox','Fox',.75,'🦊'],
+    ['bison','Bison',.85,'🦬'],['rabbit','Rabbit',.65,'🐇'],['squirrel','Squirrel',.6,'🐿️'],['raccoon','Raccoon',.7,'🦝'],
+    ['eagle','Eagle',.75,'🦅'],['owl','Owl',.7,'🦉'],['duck','Duck',.65,'🦆'],['fish','Fish',.6,'🐟'],
+    ['frog','Frog',.6,'🐸'],['turtle','Turtle',.65,'🐢'],['butterfly','Butterfly',.55,'🦋'],['snake','Snake',.65,'🐍']]}
+];
+const TYPES={};
+CATS.forEach(c=>c.items.forEach(([id,name,s,emoji])=>TYPES[id]={id,name,s,emoji,cat:c.id}));
+const PATHNAMES={river:'River',trail:'Trail',lake:'Lake'};
+const GROUNDS=[['meadow','Meadow','#BFDC8E'],['forest','Forest','#8CC07A'],['desert','Desert','#EDCD92'],['snow','Snowy','#EEF5F8']];
+const HINTS={
+  move:'Drag things to move them. Tap one to name it, resize it, or remove it.',
+  river:'Draw with your finger or mouse to make a river.',
+  trail:'Draw a hiking trail for visitors to follow.',
+  lake:'Draw a big loop to make a lake.'
+};
+
+const $=id=>document.getElementById(id);
+const svg=$('map'),scene=$('scene'),signG=$('sign'),ghost=$('ghost'),bg=$('bg');
+const KEY='park-maker-v1';
+
+let state=null,history=[],mode='move',stampType=null,selected=null,activeCat='land',justAdded=null;
+let drawing=null,dragging=null,uid=1;
+const nid=()=>'o'+Date.now().toString(36)+(uid++);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const find=id=>state.items.find(o=>o.id===id)||state.paths.find(o=>o.id===id);
+const blank=()=>({name:'Whispering Pines National Park',terrain:'meadow',items:[],paths:[]});
+
+function setStatus(t){$('status').textContent=t}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));setStatus('Saved on this device')}catch(e){setStatus('')}}
+function load(){try{const s=localStorage.getItem(KEY);if(s){const v=JSON.parse(s);if(v&&Array.isArray(v.items)&&Array.isArray(v.paths))return v}}catch(e){}return null}
+function commit(){history.push(JSON.stringify(state));if(history.length>80)history.shift();updateUndo()}
+function updateUndo(){$('undoBtn').disabled=!history.length}
+function undo(){if(!history.length)return;state=JSON.parse(history.pop());selected=null;renderAll();save()}
+
+/* ---------- drawing helpers ---------- */
+function smooth(pts,closed){
+  const n=pts.length;if(!n)return '';
+  if(n<3)return 'M'+pts.map(p=>p.x+' '+p.y).join(' L');
+  const m=(a,b)=>((a.x+b.x)/2).toFixed(1)+' '+((a.y+b.y)/2).toFixed(1);
+  if(closed){let d='M'+m(pts[n-1],pts[0]);for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n];d+=` Q${a.x} ${a.y} ${m(a,b)}`}return d+'Z'}
+  let d=`M${pts[0].x} ${pts[0].y}`;
+  for(let i=1;i<n-1;i++)d+=` Q${pts[i].x} ${pts[i].y} ${m(pts[i],pts[i+1])}`;
+  return d+` L${pts[n-1].x} ${pts[n-1].y}`;
+}
+function iconMarkup(type,cls){
+  const t=TYPES[type];
+  return t.emoji?`<span class="emo" aria-hidden="true">${t.emoji}</span>`:`<svg viewBox="0 0 100 100" aria-hidden="true"${cls?` class="${cls}"`:''}><use href="#sym-${type}"/></svg>`;
+}
+function itemInner(type,sel){
+  const t=TYPES[type];
+  const ring=sel?`<circle r="${t.emoji?40:48}" fill="rgba(244,197,66,.28)" stroke="#F4C542" stroke-width="4" stroke-dasharray="8 6"/>`:'';
+  if(t.emoji)return ring+`<circle r="32" fill="#FFFFFF" fill-opacity=".88" stroke="#1F4D35" stroke-opacity=".3" stroke-width="2"/><text class="emo" font-size="40" text-anchor="middle" dominant-baseline="central" y="2">${t.emoji}</text>`;
+  return ring+`<rect x="-40" y="-40" width="80" height="80" fill="transparent"/><use href="#sym-${type}" x="-40" y="-40" width="80" height="80"/>`;
+}
+function itemMarkup(o){
+  const sel=o.id===selected,s=o.s;
+  const inner=`<g transform="scale(${o.f?-s:s} ${s})">${itemInner(o.type,sel)}</g>`;
+  const lbl=o.label?`<text class="lbl" y="${Math.round(44*s+20)}">${esc(o.label)}</text>`:'';
+  return `<g class="obj" data-id="${o.id}" transform="translate(${o.x} ${o.y})">${o.id===justAdded?`<g class="pop-in">${inner}</g>`:inner}${lbl}</g>`;
+}
+function pathLabelPos(p){
+  if(p.kind==='lake'){let x=0,y=0;p.pts.forEach(q=>{x+=q.x;y+=q.y});return{x:x/p.pts.length,y:y/p.pts.length+6}}
+  const q=p.pts[Math.floor(p.pts.length/2)];return{x:q.x+34,y:q.y-14};
+}
+function pathMarkup(p){
+  const sel=p.id===selected,d=smooth(p.pts,p.kind==='lake');
+  let h=`<g class="obj" data-id="${p.id}">`;
+  if(p.kind==='lake'){
+    if(sel)h+=`<path d="${d}" fill="none" stroke="#F4C542" stroke-width="16" stroke-linejoin="round" opacity=".85"/>`;
+    h+=`<path d="${d}" fill="#4FA8D8" stroke="#2E7FB0" stroke-width="5" stroke-linejoin="round"/>`;
+  }else if(p.kind==='river'){
+    if(sel)h+=`<path d="${d}" fill="none" stroke="#F4C542" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`;
+    h+=`<path d="${d}" fill="none" stroke="transparent" stroke-width="30" stroke-linecap="round"/>`;
+    h+=`<path d="${d}" fill="none" stroke="#2E86C1" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>`;
+    h+=`<path d="${d}" fill="none" stroke="#9FD6F2" stroke-width="4" stroke-dasharray="16 26" stroke-linecap="round"/>`;
+  }else{
+    if(sel)h+=`<path d="${d}" fill="none" stroke="#F4C542" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`;
+    h+=`<path d="${d}" fill="none" stroke="transparent" stroke-width="26" stroke-linecap="round"/>`;
+    h+=`<path d="${d}" fill="none" stroke="#FFF6DC" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>`;
+    h+=`<path d="${d}" fill="none" stroke="#8A5A2F" stroke-width="5" stroke-dasharray="11 9" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  return h+'</g>';
+}
+function renderSign(){
+  const name=(state.name||'').trim()||'My National Park';
+  const w=Math.max(340,Math.min(1060,name.length*18.5+90)),x=(W-w)/2;
+  signG.innerHTML=`<rect x="${x+34}" y="60" width="13" height="40" fill="#5E3A1A"/><rect x="${x+w-47}" y="60" width="13" height="40" fill="#5E3A1A"/>
+  <rect x="${x}" y="16" width="${w}" height="62" rx="12" fill="#8B5A2B" stroke="#5E3A1A" stroke-width="5"/>
+  <path d="M${x+16} 30H${x+w*.4}M${x+w*.55} 66H${x+w-16}" stroke="#7A4E24" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="${W/2}" y="48" text-anchor="middle" dominant-baseline="central" class="signtext">${esc(name)}</text>`;
+}
+function renderScene(){
+  bg.setAttribute('fill',`url(#pat-${state.terrain})`);
+  let h='';
+  ['lake','river','trail'].forEach(k=>state.paths.filter(p=>p.kind===k).forEach(p=>h+=pathMarkup(p)));
+  [...state.items].sort((a,b)=>a.y-b.y).forEach(o=>h+=itemMarkup(o));
+  state.paths.filter(p=>p.label).forEach(p=>{const q=pathLabelPos(p);h+=`<text class="lbl${p.kind==='trail'?'':' water'}" x="${Math.round(q.x)}" y="${Math.round(q.y)}">${esc(p.label)}</text>`});
+  scene.innerHTML=h;
+  justAdded=null;
+  renderSign();
+}
+
+/* ---------- side UI ---------- */
+function renderTabs(){
+  $('tabs').innerHTML=CATS.map(c=>`<button class="tab" role="tab" data-cat="${c.id}" aria-selected="${c.id===activeCat}">${c.emojiIcon?`<span class="emo" aria-hidden="true">${c.emojiIcon}</span>`:`<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#sym-${c.icon}"/></svg>`}${c.name}</button>`).join('');
+  const cat=CATS.find(c=>c.id===activeCat);
+  $('stickers').innerHTML=cat.items.map(([id,name])=>`<button class="sticker" data-type="${id}" aria-pressed="${mode==='stamp'&&stampType===id}">${iconMarkup(id)}${name}</button>`).join('');
+  $('catNote').textContent=cat.note||'';
+  $('catNote').hidden=!cat.note;
+}
+function renderTools(){
+  document.querySelectorAll('.tool').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  document.querySelectorAll('.sticker').forEach(b=>b.setAttribute('aria-pressed',mode==='stamp'&&b.dataset.type===stampType));
+  svg.dataset.mode=mode;
+  $('hint').textContent=mode==='stamp'?`Tap the map to add a ${TYPES[stampType].name.toLowerCase()}. Keep tapping to add more!`:HINTS[mode];
+  if(mode==='stamp'){ghost.innerHTML=`<g id="ghostInner"></g>`;}else ghost.style.display='none';
+}
+function renderGrounds(){
+  $('grounds').innerHTML=GROUNDS.map(([id,name,c])=>`<button class="ground" data-ground="${id}" aria-pressed="${state.terrain===id}"><span class="sw" style="background:${c}"></span>${name}</button>`).join('');
+}
+function setMode(m,type){
+  mode=m;stampType=m==='stamp'?type:null;
+  if(m!=='move')select(null);
+  renderTools();
+}
+function select(id){
+  selected=id;renderScene();renderSelbar();
+}
+function renderSelbar(){
+  const bar=$('selbar'),o=selected&&find(selected);
+  if(!o){bar.hidden=true;selected=null;return}
+  bar.hidden=false;
+  const isPath=!!o.pts;
+  $('selName').textContent=isPath?PATHNAMES[o.kind]:TYPES[o.type].name;
+  const inp=$('lblInput');if(document.activeElement!==inp)inp.value=o.label||'';
+  inp.placeholder=isPath?(o.kind==='lake'?'e.g. Mirror Lake':o.kind==='river'?'e.g. Otter Creek':'e.g. Bear Paw Trail'):'Give it a name';
+  bar.querySelectorAll('[data-act="smaller"],[data-act="bigger"],[data-act="flip"]').forEach(b=>b.hidden=isPath);
+}
+function renderGuide(){
+  const counts={};state.items.forEach(o=>counts[o.type]=(counts[o.type]||0)+1);
+  const pc={};state.paths.forEach(p=>pc[p.kind]=(pc[p.kind]||0)+1);
+  const total=state.items.length+state.paths.length;
+  const lines=[];
+  const pathIcon={
+    river:'<svg viewBox="0 0 40 40"><path d="M6 34C14 30 8 22 18 18S26 8 34 6" fill="none" stroke="#2E86C1" stroke-width="6" stroke-linecap="round"/></svg>',
+    lake:'<svg viewBox="0 0 40 40"><path d="M8 20c0-8 8-12 15-11s11 6 10 12-7 10-14 10S8 27 8 20z" fill="#4FA8D8" stroke="#2E7FB0" stroke-width="2.5"/></svg>',
+    trail:'<svg viewBox="0 0 40 40"><path d="M6 34C14 30 8 22 18 18S26 8 34 6" fill="none" stroke="#9A6234" stroke-width="4" stroke-dasharray="5 5" stroke-linecap="round"/></svg>'
+  };
+  ['lake','river','trail'].forEach(k=>{if(pc[k])lines.push(`<li><span class="gi">${pathIcon[k]}</span>${PATHNAMES[k]}${pc[k]>1?'s':''}<b>${pc[k]}</b></li>`)});
+  CATS.forEach(c=>c.items.forEach(([id,name])=>{if(counts[id])lines.push(`<li><span class="gi">${iconMarkup(id)}</span>${name}<b>${counts[id]}</b></li>`)}));
+  $('guideList').innerHTML=lines.join('');
+  const animals=state.items.filter(o=>TYPES[o.type].emoji).length;
+  $('guideSub').textContent=total?`${total} ${total===1?'thing':'things'} in your park${animals?`, including ${animals} ${animals===1?'animal':'animals'}`:''}.`:'Your park is empty. Pick a mountain or draw a river to get started.';
+  const named=[...state.paths,...state.items].filter(o=>o.label).map(o=>esc(o.label));
+  $('named').innerHTML=named.length?`<strong>Named places:</strong> ${named.join(', ')}`:'';
+}
+function renderAll(){
+  $('parkName').value=state.name;
+  renderScene();renderGuide();renderSelbar();renderGrounds();updateUndo();
+}
+
+/* ---------- map interaction ---------- */
+function pt(e){
+  const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+  const q=p.matrixTransform(svg.getScreenCTM().inverse());
+  return{x:Math.round(clamp(q.x,0,W)),y:Math.round(clamp(q.y,0,H))};
+}
+svg.addEventListener('pointerdown',e=>{
+  if(e.button>0)return;
+  const p=pt(e);
+  if(mode==='stamp'&&stampType){
+    commit();const t=TYPES[stampType];
+    const o={id:nid(),type:stampType,x:p.x,y:p.y,s:t.s,f:false,label:''};
+    state.items.push(o);justAdded=o.id;
+    renderScene();renderGuide();save();return;
+  }
+  if(mode==='river'||mode==='trail'||mode==='lake'){
+    commit();drawing={id:nid(),kind:mode,pts:[p],label:''};
+    state.paths.push(drawing);svg.setPointerCapture(e.pointerId);renderScene();return;
+  }
+  const el=e.target.closest('[data-id]');
+  if(el){
+    const id=el.dataset.id;select(id);
+    dragging={id,start:p,orig:JSON.parse(JSON.stringify(find(id))),snap:JSON.stringify(state),moved:false};
+    svg.setPointerCapture(e.pointerId);svg.style.cursor='grabbing';
+  }else select(null);
+});
+svg.addEventListener('pointermove',e=>{
+  const p=pt(e);
+  if(drawing){
+    const last=drawing.pts[drawing.pts.length-1];
+    if(Math.hypot(p.x-last.x,p.y-last.y)>=9){drawing.pts.push(p);renderScene()}
+    return;
+  }
+  if(dragging){
+    const dx=p.x-dragging.start.x,dy=p.y-dragging.start.y;
+    if(!dragging.moved&&Math.hypot(dx,dy)<4)return;
+    if(!dragging.moved){history.push(dragging.snap);updateUndo();dragging.moved=true}
+    const o=find(dragging.id);if(!o)return;
+    if(o.pts)o.pts=dragging.orig.pts.map(q=>({x:q.x+dx,y:q.y+dy}));
+    else{o.x=clamp(dragging.orig.x+dx,0,W);o.y=clamp(dragging.orig.y+dy,0,H)}
+    renderScene();return;
+  }
+  if(mode==='stamp'&&stampType&&e.pointerType==='mouse'){
+    const t=TYPES[stampType];
+    ghost.innerHTML=`<g transform="translate(${p.x} ${p.y}) scale(${t.s})">${itemInner(stampType,false)}</g>`;
+    ghost.style.display='';
+  }
+});
+function endPointer(){
+  svg.style.cursor='';
+  if(drawing){
+    const min=drawing.kind==='lake'?6:3;
+    if(drawing.pts.length<min){state.paths=state.paths.filter(q=>q!==drawing);history.pop();updateUndo()}
+    drawing=null;renderScene();renderGuide();save();
+  }
+  if(dragging){if(dragging.moved)save();dragging=null}
+}
+svg.addEventListener('pointerup',endPointer);
+svg.addEventListener('pointercancel',endPointer);
+svg.addEventListener('pointerleave',()=>{ghost.style.display='none'});
+
+/* ---------- controls ---------- */
+$('tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(b)setMode(b.dataset.mode)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;activeCat=b.dataset.cat;renderTabs()});
+$('stickers').addEventListener('click',e=>{
+  const b=e.target.closest('.sticker');if(!b)return;
+  if(mode==='stamp'&&stampType===b.dataset.type)setMode('move');else setMode('stamp',b.dataset.type);
+});
+$('grounds').addEventListener('click',e=>{
+  const b=e.target.closest('.ground');if(!b||b.dataset.ground===state.terrain)return;
+  commit();state.terrain=b.dataset.ground;renderScene();renderGrounds();save();
+});
+$('parkName').addEventListener('focus',()=>commit());
+$('parkName').addEventListener('input',e=>{state.name=e.target.value;renderSign();save()});
+$('undoBtn').addEventListener('click',undo);
+$('surpriseBtn').addEventListener('click',()=>{commit();surprise();renderAll();save()});
+let clearTimer=null;
+$('clearBtn').addEventListener('click',()=>{
+  const b=$('clearBtn');
+  if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Tap again to clear';clearTimer=setTimeout(()=>{b.classList.remove('armed');b.textContent='Start over'},3000);return}
+  clearTimeout(clearTimer);b.classList.remove('armed');b.textContent='Start over';
+  commit();state.items=[];state.paths=[];selected=null;renderAll();save();
+});
+$('lblInput').addEventListener('focus',()=>commit());
+$('lblInput').addEventListener('input',e=>{const o=find(selected);if(!o)return;o.label=e.target.value;renderScene();renderGuide();save()});
+$('selbar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const o=find(selected);if(!o)return;
+  const a=b.dataset.act;
+  if(a==='done'){select(null);return}
+  if(a==='remove'){commit();state.items=state.items.filter(q=>q.id!==o.id);state.paths=state.paths.filter(q=>q.id!==o.id);select(null);renderGuide();save();return}
+  commit();
+  if(a==='bigger')o.s=Math.min(3,+(o.s+.2).toFixed(2));
+  if(a==='smaller')o.s=Math.max(.35,+(o.s-.2).toFixed(2));
+  if(a==='flip')o.f=!o.f;
+  renderScene();save();
+});
+document.addEventListener('keydown',e=>{
+  const typing=/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!typing){e.preventDefault();undo();return}
+  if(typing)return;
+  if((e.key==='Delete'||e.key==='Backspace')&&selected){e.preventDefault();commit();state.items=state.items.filter(q=>q.id!==selected);state.paths=state.paths.filter(q=>q.id!==selected);select(null);renderGuide();save()}
+  if(e.key==='Escape'){setMode('move');select(null)}
+});
+
+/* ---------- surprise park ---------- */
+function rnd(a,b){return a+Math.random()*(b-a)}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function surprise(){
+  const terr=state.terrain,items=[],paths=[];
+  let lake=null,river=[];
+  const free=(x,y,pad)=>{
+    if(lake&&Math.hypot((x-lake.x)/1.4,y-lake.y)<lake.r+pad)return false;
+    if(river.some(q=>Math.hypot(q.x-x,q.y-y)<38+pad))return false;
+    if(y<110&&Math.abs(x-W/2)<280)return false;
+    if(x>1050&&y>640)return false;
+    return !items.some(o=>Math.hypot(o.x-x,o.y-y)<pad+22);
+  };
+  const add=(type,x,y,s,label)=>{
+    const o={id:nid(),type,x:Math.round(clamp(x,40,W-40)),y:Math.round(clamp(y,100,H-40)),s:+(s??TYPES[type].s).toFixed(2),f:!!TYPES[type].emoji&&Math.random()<.5,label:label||''};
+    items.push(o);return o;
+  };
+  const tryAdd=(type,cx,cy,spread,pad,s,label)=>{for(let i=0;i<30;i++){const x=cx+rnd(-spread,spread),y=cy+rnd(-spread,spread);if(x>40&&x<W-40&&y>100&&y<H-40&&free(x,y,pad))return add(type,x,y,s,label)}return null};
+
+  const peaks=terr==='desert'?['mountain','hill','rock','volcano']:terr==='snow'?['mountain','mountain','mountain','hill']:['mountain','mountain','hill','volcano'];
+  const nM=5;
+  for(let i=0;i<nM;i++){const x=90+i*(1020/(nM-1))+rnd(-30,30);const y=rnd(170,240);if(Math.abs(x-W/2)<180&&y<200)continue;add(i===2?'mountain':pick(peaks),x,y,rnd(1.35,1.9))}
+  const tall=items.filter(o=>o.type==='mountain');if(tall.length)pick(tall).label=pick(['Eagle Peak','Mount Tall','Thunder Top','Big Boulder Peak']);
+
+  const sx=rnd(260,940),ex=clamp(sx+rnd(-260,260),120,W-120),ph=rnd(0,6);
+  for(let t=0;t<=1.0001;t+=.04){river.push({x:Math.round(sx+(ex-sx)*t+Math.sin(t*Math.PI*2.4+ph)*60),y:Math.round(260+t*(H-255))})}
+  paths.push({id:nid(),kind:'river',pts:river,label:pick(['Rushing River','Otter Creek','Silver Stream','Wiggle River'])});
+  add('waterfall',river[2].x,river[2].y+8,1.1);
+
+  const lx=sx<600?rnd(760,960):rnd(240,440),ly=rnd(440,560),r=rnd(70,95),lp=[],p2=rnd(0,6);
+  for(let i=0;i<26;i++){const a=i/26*Math.PI*2,rr=r*(1+.16*Math.sin(3*a+p2)+.08*Math.sin(5*a));lp.push({x:Math.round(lx+Math.cos(a)*rr*1.4),y:Math.round(ly+Math.sin(a)*rr)})}
+  lake={x:lx,y:ly,r:r*1.15};
+  paths.push({id:nid(),kind:'lake',pts:lp,label:pick(['Mirror Lake','Blue Moon Lake','Loon Lake','Sparkle Lake'])});
+
+  const cx=clamp(lx+(lx<600?r*1.4+130:-(r*1.4+130)),150,W-150),cy=clamp(ly+rnd(-10,70),300,H-130);
+  const campName=pick(['Camp Starlight','Camp Firefly','Camp Moonbeam']);
+  tryAdd('sign',cx,cy-70,40,20,.6,campName);
+  tryAdd('tent',cx-50,cy,40,40);tryAdd('tent',cx+50,cy+10,40,40);
+  tryAdd('campfire',cx,cy+40,25,30);tryAdd('picnic',cx+10,cy+95,40,35);
+
+  const startX=clamp(rnd(cx-220,cx+220),120,1000);
+  const trail=[];for(let t=0;t<=1.0001;t+=.08){trail.push({x:Math.round(startX+(cx-startX)*t+Math.sin(t*Math.PI*2)*30),y:Math.round(H-20+(cy+60-(H-20))*t)})}
+  paths.push({id:nid(),kind:'trail',pts:trail,label:''});
+  tryAdd('ranger',startX+80,H-80,20,30);
+  if(terr!=='desert')tryAdd('tower',rnd(150,1050),rnd(300,420),60,45);
+  if(Math.random()<.6)tryAdd('geyser',rnd(150,1050),rnd(320,700),80,40);
+  if(Math.random()<.6)tryAdd('cave',rnd(150,1050),rnd(270,340),80,40);
+
+  const trees={meadow:['oak','oak','pine','birch','bush','flowers'],forest:['pine','pine','pine','oak','birch','bush'],desert:['cactus','cactus','palm','rock','flowers'],snow:['pine','pine','pine','birch']}[terr];
+  for(let c=0;c<5;c++){
+    let tx=rnd(120,1080),ty=rnd(300,720),n=0;
+    for(let i=0;i<9;i++)if(tryAdd(pick(trees),tx,ty,85,18))n++;
+  }
+  const wild={meadow:['bear','deer','rabbit','fox','butterfly','eagle'],forest:['bear','deer','wolf','owl','squirrel','raccoon'],desert:['snake','rabbit','eagle','fox','turtle'],snow:['wolf','bison','owl','fox','rabbit']}[terr];
+  const used=new Set();
+  for(let i=0;i<5;i++){let a=pick(wild);if(used.has(a))a=pick(wild);used.add(a);tryAdd(a,rnd(140,1060),rnd(300,700),200,30)}
+  add('fish',lx+rnd(-30,30),ly+rnd(-15,15),.6);
+  tryAdd(terr==='desert'?'turtle':pick(['duck','frog']),lx+(r*1.4+30)*(Math.random()<.5?-1:1),ly+rnd(-30,30),25,20);
+
+  state.items=items;state.paths=paths;selected=null;
+}
+
+/* ---------- start ---------- */
+state=load();
+if(!state){state=blank();surprise()}
+renderTabs();renderTools();renderAll();
+if(!history.length)updateUndo();
+})();
+</script>
+</body>
+</html>
