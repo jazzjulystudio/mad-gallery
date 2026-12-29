@@ -55,10 +55,11 @@ If this ever gets serious commercial traffic, swap the tile URL for a paid/free-
 
 ## 4. National park visitation & location data
 
-### USA (63 parks)
+### USA (64 parks)
 - **Source:** National Park Service (NPS) 2025 visitor statistics and Annual Park Ranking Report (nps.gov), cross-referenced with reporting from Outside, Newsweek, GearJunkie, and Recreation Management in early-to-mid 2026.
 - **License:** U.S. federal government work — **public domain** (17 U.S.C. § 105). ✅ Usable for any purpose, including commercial, without permission or attribution (crediting NPS is good practice, not a requirement).
 - **Precision note:** rankings #1–10 come directly from NPS's official 2025 report. Rankings #11–63 are ordered using general, well-established recent visitation patterns, since no single source ranks all 63 precisely for 2025.
+- **Chiricahua (added December 29, 2026):** became the 64th national park on October 20, 2026 (doi.gov). Placed just below Dry Tortugas, based on 70,407 visits in 2025 while it was still a national monument (Arizona Office of Tourism, from NPS data). Its map outline comes from the same NPS boundary service, looked up by unit code CHIR.
 
 ### Canada (37 parks — full national parks only, no reserves)
 - **Source:** Parks Canada's published list of national parks (parks.canada.ca), cross-referenced with general visitation reporting. Only the 37 parks with full "National Park" status are included — the 11 national park reserves (a distinct legal designation pending Indigenous land claim settlements) and Rouge National Urban Park are excluded.

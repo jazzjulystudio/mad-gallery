@@ -477,7 +477,7 @@
       <span class="arrow">NP</span>
       <div class="brand-text">
         <h1>National Parks Checklist</h1>
-        <span class="subtitle">100 National Parks across the U.S. &amp; Canada. How many have you visited?</span>
+        <span class="subtitle">101 National Parks across the U.S. &amp; Canada. How many have you visited?</span>
       </div>
     </div>
     <div class="header-stats">
@@ -498,7 +498,7 @@
       <div class="progress-wrap">
         <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
         <div class="progress-count">
-          <span id="visitedCount">0</span> / <span id="visitedTotal">100</span>
+          <span id="visitedCount">0</span> / <span id="visitedTotal">101</span>
           <span class="visited-label">VISITED</span>
         </div>
       </div>
@@ -659,6 +659,7 @@ const PARKS = [
   {id:"wood-buffalo", name:"Wood Buffalo", state:"AB / NT", country:"ca", lat:59.500, lon:-112.500},
   {id:"great-basin", name:"Great Basin", state:"NV", country:"us", lat:38.980, lon:-114.300},
   {id:"dry-tortugas", name:"Dry Tortugas", state:"FL", country:"us", lat:24.628, lon:-82.873},
+  {id:"chiricahua", name:"Chiricahua", state:"AZ", country:"us", lat:32.010, lon:-109.350, bit:100}, // became a national park Oct 20, 2026
   {id:"virgin-islands", name:"Virgin Islands", state:"USVI", country:"us", lat:18.340, lon:-64.750},
   {id:"isle-royale", name:"Isle Royale", state:"MI", country:"us", lat:48.100, lon:-88.550},
   {id:"katmai", name:"Katmai", state:"AK", country:"us", lat:58.500, lon:-155.000},
@@ -680,6 +681,11 @@ const PARKS = [
   {id:"qausuittuq", name:"Qausuittuq", state:"NU", country:"ca", lat:76.000, lon:-99.000},
 ];
 PARKS.forEach((p, i) => { p.rank = i + 1; });
+// Saved links store each park by a fixed position ("bit"). The first 100 parks
+// keep positions 0-99 forever. Give every park added later the next free
+// number (101, 102, ...) in the list above, wherever it sits in the ranking,
+// so links people already saved keep pointing at the right parks.
+{ let n = 0; PARKS.forEach(p => { if(p.bit === undefined) p.bit = n++; }); }
 
 
 // ---------------- State ----------------
@@ -697,13 +703,13 @@ let map;
 // than byte-aligned blocks, there's no structural reason for repeated
 // character runs (no "0000" or "ffff"), and it's shorter too: checking off
 // just the top park gives "1", growing naturally with more/later parks,
-// topping out around 20 characters for all 100 — comfortably under 30.
+// topping out around 20 characters for all 101 — comfortably under 30.
 const BASE36_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
 
 function encodeVisitedToParam(){
   let value = 0n;
-  PARKS.forEach((p, i) => {
-    if(visited.has(p.id)) value |= (1n << BigInt(i));
+  PARKS.forEach(p => {
+    if(visited.has(p.id)) value |= (1n << BigInt(p.bit));
   });
   return value.toString(36);
 }
@@ -718,8 +724,8 @@ function decodeVisitedFromParam(param){
       value = value * 36n + BigInt(digit);
     }
     const result = new Set();
-    PARKS.forEach((p, i) => {
-      if((value >> BigInt(i)) & 1n) result.add(p.id);
+    PARKS.forEach(p => {
+      if((value >> BigInt(p.bit)) & 1n) result.add(p.id);
     });
     return result.size > 0 ? result : null;
   }catch(e){
@@ -762,7 +768,7 @@ function saveState(){
 const BOUNDARY_SERVICE_US =
   "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/" +
   "NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer/2/query" +
-  "?where=" + encodeURIComponent("UNIT_TYPE LIKE '%National Park%'") +
+  "?where=" + encodeURIComponent("UNIT_TYPE LIKE '%National Park%' OR UNIT_CODE = 'CHIR'") +
   "&outFields=UNIT_NAME,UNIT_CODE,STATE,UNIT_TYPE" +
   "&returnGeometry=true&outSR=4326&geometryPrecision=4&maxAllowableOffset=0.0015" +
   "&f=geojson";

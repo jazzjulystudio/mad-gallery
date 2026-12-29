@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Save park outlines</title>
+<style>body{font:18px/1.5 system-ui,sans-serif;max-width:34em;margin:60px auto;padding:0 20px;color:#152a20}button{font:inherit;font-weight:700;padding:14px 24px;border:0;border-radius:10px;background:#1f3b2c;color:#fff;cursor:pointer}button:disabled{opacity:.6}</style></head>
+<body><h1>Save park outlines</h1>
+<p>Downloads the current park outlines as one file, <b>park-outlines.json</b>. It can take up to a minute.</p>
+<button id="go">Save the file</button><p id="msg" role="status"></p>
+<script>
+const BOUNDARY_SERVICE_US =
+  "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/" +
+  "NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer/2/query" +
+  "?where=" + encodeURIComponent("UNIT_TYPE LIKE '%National Park%' OR UNIT_CODE = 'CHIR'") +
+  "&outFields=UNIT_NAME,UNIT_CODE,STATE,UNIT_TYPE" +
+  "&returnGeometry=true&outSR=4326&geometryPrecision=4&maxAllowableOffset=0.0015" +
+  "&f=geojson";
+
+// Natural Resources Canada — legislative boundaries of Canada's national
+// parks & national park reserves (layer 1 of the CLSS Administrative
+// Boundaries service).
+const BOUNDARY_SERVICE_CA =
+  "https://proxyinternet.nrcan-rncan.gc.ca/arcgis/rest/services/" +
+  "CLSS-SATC/CLSS_Administrative_Boundaries/MapServer/1/query" +
+  "?where=1%3D1&outFields=*" +
+  "&returnGeometry=true&outSR=4326&geometryPrecision=4&maxAllowableOffset=0.0015" +
+  "&f=geojson";
+
+
+const msg = t => { document.getElementById('msg').textContent = t; };
+async function get(name, url){
+  const r = await fetch(url); if(!r.ok) throw new Error(name + ' server answered ' + r.status);
+  const j = await r.json(); if(!Array.isArray(j.features) || !j.features.length) throw new Error(name + ' server sent no outlines');
+  return j.features.map(f => ({ type: 'Feature', geometry: f.geometry, properties: Object.fromEntries(Object.entries(f.properties || {}).filter(([k, v]) => typeof v === 'string' && v)) }));
+}
+document.getElementById('go').onclick = async e => {
+  e.target.disabled = true; msg('Downloading from the U.S. and Canada map servers. Please wait...');
+  try{
+    const [us, ca] = await Promise.all([get('U.S.', BOUNDARY_SERVICE_US), get('Canada', BOUNDARY_SERVICE_CA)]);
+    const blob = new Blob([JSON.stringify({ saved: new Date().toISOString().slice(0, 10), us, ca })], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'park-outlines.json'; a.click();
+    msg('Done. Saved ' + us.length + ' U.S. and ' + ca.length + ' Canada outlines (' + (blob.size / 1048576).toFixed(1) + ' MB) to your Downloads folder.');
+  }catch(err){ msg('That did not work: ' + err.message + '. Wait a minute, then try again.'); }
+  e.target.disabled = false;
+};
+</script></body></html>
