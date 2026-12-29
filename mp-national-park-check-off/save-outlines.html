@@ -34,10 +34,10 @@ async function get(name, url){
 document.getElementById('go').onclick = async e => {
   e.target.disabled = true; msg('Downloading from the U.S. and Canada map servers. Please wait...');
   try{
-    const [us, ca] = await Promise.all([get('U.S.', BOUNDARY_SERVICE_US), get('Canada', BOUNDARY_SERVICE_CA)]);
+    const [us, ca] = await Promise.all([get('U.S.', BOUNDARY_SERVICE_US), get('Canada', BOUNDARY_SERVICE_CA).catch(() => [])]);
     const blob = new Blob([JSON.stringify({ saved: new Date().toISOString().slice(0, 10), us, ca })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'park-outlines.json'; a.click();
-    msg('Done. Saved ' + us.length + ' U.S. and ' + ca.length + ' Canada outlines (' + (blob.size / 1048576).toFixed(1) + ' MB) to your Downloads folder.');
+    msg('Done. Saved ' + us.length + ' U.S. and ' + ca.length + ' Canada outlines (' + (blob.size / 1048576).toFixed(1) + ' MB) to your Downloads folder.' + (ca.length ? '' : ' The Canada server did not answer, so only the U.S. parks are in the file.'));
   }catch(err){ msg('That did not work: ' + err.message + '. Wait a minute, then try again.'); }
   e.target.disabled = false;
 };
