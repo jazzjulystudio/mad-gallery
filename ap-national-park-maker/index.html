@@ -57,7 +57,7 @@ button,input{font-family:inherit}
 .tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:74px;border-radius:14px;border:2px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;font-size:15px;font-weight:500}
 .tool svg{width:34px;height:34px}
 .tool[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--forest-ink)}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
 .tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 8px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-size:15px;font-weight:500}
 .tab svg{width:26px;height:26px}
 .tab .emo{font-size:20px}
@@ -72,7 +72,12 @@ button,input{font-family:inherit}
 .grounds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .ground{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid transparent;background:none;color:var(--ink);cursor:pointer;font-size:14px;padding:4px;border-radius:12px}
 .ground span.sw{width:42px;height:42px;border-radius:50%;border:3px solid rgba(0,0,0,.12)}
-.ground[aria-pressed="true"]{border-color:var(--forest)}
+.ground[aria-pressed="true"]{border-color:var(--forest);background:var(--chip)}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.size{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-height:64px;padding:6px 4px;border-radius:12px;border:2px solid var(--line);background:var(--chip);color:var(--ink);font-size:14px;font-weight:500;cursor:pointer}
+.size i{display:block;border-radius:50%;background:var(--muted)}
+.size[aria-pressed="true"]{border-color:var(--forest);box-shadow:inset 0 0 0 1px var(--forest)}
+.fillbtn{width:100%;justify-content:center;margin-top:10px;min-height:44px;font-size:15px}
 
 .main{grid-area:main;display:flex;flex-direction:column;gap:12px;min-width:0}
 .hint{font-size:17px;color:var(--muted);margin:0;min-height:24px}
@@ -85,7 +90,7 @@ button,input{font-family:inherit}
 .mapwrap{border-radius:22px;overflow:hidden;border:5px solid var(--forest);background:#BFDC8E;line-height:0}
 #map{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #map[data-mode="move"]{cursor:grab}
-#map[data-mode="stamp"],#map[data-mode="river"],#map[data-mode="trail"],#map[data-mode="lake"]{cursor:crosshair}
+#map[data-mode="stamp"],#map[data-mode="river"],#map[data-mode="trail"],#map[data-mode="lake"],#map[data-mode="ground"]{cursor:crosshair}
 
 .guide h2{margin:0 0 2px}
 .guide .sub{margin:0 0 12px;color:var(--muted);font-size:15px}
@@ -112,6 +117,10 @@ svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22p
   .brand span{display:none}
   .namefield{min-width:0}
   .kidfield{flex:1 1 230px}
+  .app{display:flex;flex-direction:column}
+  .main{display:contents}
+  .side{order:1}
+  .guide{order:2}
 }
 @media (max-width:420px){
   .stickers{grid-template-columns:repeat(3,1fr)}
@@ -182,8 +191,10 @@ svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22p
     </section>
 
     <section class="panel">
-      <h2>Ground</h2>
+      <h2>Ground brush</h2>
       <div class="grounds" id="grounds"></div>
+      <div class="sizes" id="sizes" role="group" aria-label="Brush size"></div>
+      <button class="btn fillbtn" id="fillBtn"></button>
     </section>
   </aside>
 
@@ -352,6 +363,7 @@ svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22p
           </symbol>
         </defs>
         <rect id="bg" width="1200" height="800" fill="url(#pat-meadow)"/>
+        <g id="groundLayer" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>
         <g id="scene"></g>
         <g id="overlay" pointer-events="none">
           <rect x="10" y="10" width="1180" height="780" rx="18" fill="none" stroke="#FFF8E6" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" opacity=".8"/>
@@ -395,6 +407,7 @@ const TYPES={};
 CATS.forEach(c=>c.items.forEach(([id,name,s,emoji])=>TYPES[id]={id,name,s,emoji,cat:c.id}));
 const PATHNAMES={river:'River',trail:'Trail',lake:'Lake'};
 const GROUNDS=[['meadow','Meadow','#BFDC8E'],['forest','Forest','#8CC07A'],['desert','Desert','#EDCD92'],['snow','Snowy','#EEF5F8']];
+const SIZES=[['Small',70,14],['Medium',130,24],['Big',220,36]];
 const HINTS={
   move:'Drag things to move them. Tap one to name it, resize it, or remove it.',
   river:'Draw with your finger or mouse to make a river.',
@@ -403,16 +416,17 @@ const HINTS={
 };
 
 const $=id=>document.getElementById(id);
-const svg=$('map'),scene=$('scene'),signG=$('sign'),ghost=$('ghost'),bg=$('bg');
+const svg=$('map'),scene=$('scene'),signG=$('sign'),ghost=$('ghost'),bg=$('bg'),groundG=$('groundLayer');
 const KEY='park-maker-v1';
 
 let state=null,history=[],mode='move',stampType=null,selected=null,activeCat='land',justAdded=null;
-let drawing=null,dragging=null,uid=1;
+let drawing=null,dragging=null,painting=null,brush='forest',brushW=220,uid=1;
 const nid=()=>'o'+Date.now().toString(36)+(uid++);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const find=id=>state.items.find(o=>o.id===id)||state.paths.find(o=>o.id===id);
-const blank=()=>({name:'Whispering Pines National Park',kid:'',terrain:'meadow',items:[],paths:[]});
+const blank=()=>({name:'Whispering Pines National Park',kid:'',terrain:'meadow',ground:[],autoGround:true,items:[],paths:[]});
+const groundName=id=>id;
 
 function setStatus(t){$('status').textContent=t}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));setStatus('Saved on this device')}catch(e){setStatus('')}}
@@ -471,22 +485,32 @@ function pathMarkup(p){
   return h+'</g>';
 }
 function renderSign(){
-  const name=(state.name||'').trim()||'My National Park';
-  const w=Math.max(340,Math.min(1060,name.length*18.5+90)),x=(W-w)/2;
-  signG.innerHTML=`<rect x="${x+34}" y="60" width="13" height="40" fill="#5E3A1A"/><rect x="${x+w-47}" y="60" width="13" height="40" fill="#5E3A1A"/>
-  <rect x="${x}" y="16" width="${w}" height="62" rx="12" fill="#8B5A2B" stroke="#5E3A1A" stroke-width="5"/>
-  <path d="M${x+16} 30H${x+w*.4}M${x+w*.55} 66H${x+w-16}" stroke="#7A4E24" stroke-width="2.5" stroke-linecap="round"/>
-  <text x="${W/2}" y="48" text-anchor="middle" dominant-baseline="central" class="signtext">${esc(name)}</text>`;
-  const kid=(state.kid||'').trim();
-  if(kid){
-    const t='by '+kid,kw=Math.max(130,t.length*14+44),kx=(W-kw)/2;
-    signG.innerHTML+=`<path d="M${kx+24} 78V92M${kx+kw-24} 78V92" stroke="#5E3A1A" stroke-width="4"/>
-    <rect x="${kx}" y="90" width="${kw}" height="42" rx="10" fill="#A06A35" stroke="#5E3A1A" stroke-width="4"/>
-    <text x="${W/2}" y="112" text-anchor="middle" dominant-baseline="central" class="signtext" style="font-size:24px">${esc(t)}</text>`;
-  }
+  /* one row: park name on the left, kid's name on the right */
+  const name=(state.name||'').trim()||'My National Park',kid=(state.kid||'').trim();
+  const board=(x,w,fill,t,fs)=>`<rect x="${x}" y="20" width="${w}" height="54" rx="12" fill="${fill}" stroke="#5E3A1A" stroke-width="5"/><text x="${x+w/2}" y="48" text-anchor="middle" dominant-baseline="central" class="signtext" style="font-size:${fs}px">${esc(t)}</text>`;
+  const kt='by '+kid,kw=kid?Math.max(120,kt.length*14+40):0;
+  const room=W-48-(kid?kw+16:0),want=name.length*18+56,w=Math.max(200,Math.min(room,want));
+  const fs=want>room?Math.max(16,Math.floor(32*(room-56)/(want-56))):32;
+  signG.innerHTML=board(24,w,'#8B5A2B',name,fs)+(kid?board(W-24-kw,kw,'#A06A35',kt,24):'');
+  signG.querySelectorAll('text').forEach((t,i)=>{
+    const max=(i?kw:w)-32,len=t.getComputedTextLength();
+    if(len>max)t.style.fontSize=Math.max(9,(i?24:fs)*max/len).toFixed(1)+'px';
+  });
+}
+function strokeMarkup(g){
+  const q=g.pts,d=q.length>1?smooth(q,false):`M${q[0].x} ${q[0].y}l.1 0`;
+  return `<path d="${d}" stroke="url(#pat-${g.t})" stroke-width="${g.w}"/>`;
+}
+function renderGround(){
+  bg.setAttribute('fill',`url(#pat-${state.terrain})`);
+  groundG.innerHTML=(state.ground||[]).map(strokeMarkup).join('');
+}
+function terrainAt(x,y){
+  const g=state.ground||[];
+  for(let i=g.length-1;i>=0;i--)if(g[i].pts.some(q=>Math.hypot(q.x-x,q.y-y)<g[i].w/2))return g[i].t;
+  return state.terrain;
 }
 function renderScene(){
-  bg.setAttribute('fill',`url(#pat-${state.terrain})`);
   let h='';
   ['lake','river','trail'].forEach(k=>state.paths.filter(p=>p.kind===k).forEach(p=>h+=pathMarkup(p)));
   [...state.items].sort((a,b)=>a.y-b.y).forEach(o=>h+=itemMarkup(o));
@@ -509,10 +533,14 @@ function renderTools(){
   document.querySelectorAll('.sticker').forEach(b=>b.setAttribute('aria-pressed',mode==='stamp'&&b.dataset.type===stampType));
   svg.dataset.mode=mode;
   $('hint').textContent=mode==='stamp'?`Tap the map to add a ${TYPES[stampType].name.toLowerCase()}. Keep tapping to add more!`:HINTS[mode];
-  if(mode==='stamp'){ghost.innerHTML=`<g id="ghostInner"></g>`;}else ghost.style.display='none';
+  if(mode==='ground')$('hint').textContent=`Paint ${groundName(brush)} ground with your finger or mouse. Try different brushes to make different landscapes.`;
+  ghost.style.display='none';
+  renderGrounds();
 }
 function renderGrounds(){
-  $('grounds').innerHTML=GROUNDS.map(([id,name,c])=>`<button class="ground" data-ground="${id}" aria-pressed="${state.terrain===id}"><span class="sw" style="background:${c}"></span>${name}</button>`).join('');
+  $('grounds').innerHTML=GROUNDS.map(([id,name,c])=>`<button class="ground" data-ground="${id}" aria-pressed="${mode==='ground'&&brush===id}"><span class="sw" style="background:${c}"></span>${name}</button>`).join('');
+  $('sizes').innerHTML=SIZES.map(([name,w,d])=>`<button class="size" data-size="${w}" aria-pressed="${brushW===w}"><i style="width:${d}px;height:${d}px"></i>${name}</button>`).join('');
+  $('fillBtn').textContent=`Fill whole map with ${groundName(brush)}`;
 }
 function setMode(m,type){
   mode=m;stampType=m==='stamp'?type:null;
@@ -552,7 +580,7 @@ function renderGuide(){
 }
 function renderAll(){
   $('parkName').value=state.name;$('kidName').value=state.kid||'';
-  renderScene();renderGuide();renderSelbar();renderGrounds();updateUndo();
+  renderGround();renderScene();renderGuide();renderSelbar();renderGrounds();updateUndo();
 }
 
 /* ---------- map interaction ---------- */
@@ -562,8 +590,13 @@ function pt(e){
   return{x:Math.round(clamp(q.x,0,W)),y:Math.round(clamp(q.y,0,H))};
 }
 svg.addEventListener('pointerdown',e=>{
-  if(e.button>0)return;
+  if(e.button>0||painting)return;
   const p=pt(e);
+  if(mode==='ground'){
+    commit();painting={t:brush,w:brushW,pts:[p]};
+    (state.ground=state.ground||[]).push(painting);state.autoGround=false;
+    svg.setPointerCapture(e.pointerId);groundG.insertAdjacentHTML('beforeend',strokeMarkup(painting));return;
+  }
   if(mode==='stamp'&&stampType){
     commit();const t=TYPES[stampType];
     const o={id:nid(),type:stampType,x:p.x,y:p.y,s:t.s,f:false,label:''};
@@ -583,6 +616,14 @@ svg.addEventListener('pointerdown',e=>{
 });
 svg.addEventListener('pointermove',e=>{
   const p=pt(e);
+  if(mode==='ground'&&e.pointerType==='mouse'){
+    ghost.innerHTML=`<circle cx="${p.x}" cy="${p.y}" r="${brushW/2}" fill="none" stroke="#1F4D35" stroke-width="4" stroke-dasharray="10 8"/>`;ghost.style.display='';
+  }
+  if(painting){
+    const l=painting.pts[painting.pts.length-1];
+    if(Math.hypot(p.x-l.x,p.y-l.y)>=14){painting.pts.push(p);groundG.lastElementChild.outerHTML=strokeMarkup(painting)}
+    return;
+  }
   if(drawing){
     const last=drawing.pts[drawing.pts.length-1];
     if(Math.hypot(p.x-last.x,p.y-last.y)>=9){drawing.pts.push(p);renderScene()}
@@ -605,6 +646,7 @@ svg.addEventListener('pointermove',e=>{
 });
 function endPointer(){
   svg.style.cursor='';
+  if(painting){painting=null;save()}
   if(drawing){
     const min=drawing.kind==='lake'?6:3;
     if(drawing.pts.length<min){state.paths=state.paths.filter(q=>q!==drawing);history.pop();updateUndo()}
@@ -624,9 +666,14 @@ $('stickers').addEventListener('click',e=>{
   if(mode==='stamp'&&stampType===b.dataset.type)setMode('move');else setMode('stamp',b.dataset.type);
 });
 $('grounds').addEventListener('click',e=>{
-  const b=e.target.closest('.ground');if(!b||b.dataset.ground===state.terrain)return;
-  commit();state.terrain=b.dataset.ground;renderScene();renderGrounds();save();
+  const b=e.target.closest('.ground');if(!b)return;
+  if(mode==='ground'&&brush===b.dataset.ground)setMode('move');else{brush=b.dataset.ground;setMode('ground')}
 });
+$('sizes').addEventListener('click',e=>{
+  const b=e.target.closest('.size');if(!b)return;
+  brushW=+b.dataset.size;setMode('ground');
+});
+$('fillBtn').addEventListener('click',()=>{commit();state.terrain=brush;state.ground=[];state.autoGround=false;renderGround();save()});
 $('parkName').addEventListener('focus',()=>commit());
 $('parkName').addEventListener('input',e=>{state.name=e.target.value;renderSign();save()});
 $('kidName').addEventListener('focus',()=>commit());
@@ -645,7 +692,7 @@ $('clearBtn').addEventListener('click',()=>{
   const b=$('clearBtn');
   if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Tap again to clear';clearTimer=setTimeout(()=>{b.classList.remove('armed');b.textContent='Start over'},3000);return}
   clearTimeout(clearTimer);b.classList.remove('armed');b.textContent='Start over';
-  commit();state.items=[];state.paths=[];selected=null;renderAll();save();
+  commit();state.items=[];state.paths=[];state.ground=[];state.terrain='meadow';state.autoGround=true;selected=null;renderAll();save();
 });
 $('lblInput').addEventListener('focus',()=>commit());
 $('lblInput').addEventListener('input',e=>{const o=find(selected);if(!o)return;o.label=e.target.value;renderScene();renderGuide();save()});
@@ -674,10 +721,20 @@ function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function surprise(){
   const terr=state.terrain,items=[],paths=[];
   let lake=null,river=[];
+  /* mix up the landscape, unless the child has painted their own ground */
+  if(state.autoGround!==false){
+    const g=[],left=Math.random()<.5,wave=(x0,x1,y,a)=>Array.from({length:12},(_,i)=>({x:Math.round(x0+(x1-x0)*i/11),y:Math.round(y+Math.sin(i*.9+a)*28)}));
+    const others=['forest','desert','snow','meadow'].filter(t=>t!==terr);
+    const top=others.includes('snow')?'snow':'forest',rest=others.filter(t=>t!==top);
+    g.push({t:top,w:300,pts:wave(0,W,90,rnd(0,6))});
+    g.push({t:rest[0],w:220,pts:wave(left?0:W*.62,left?W*.38:W,rnd(560,680),rnd(0,6))});
+    g.push({t:rest[1],w:220,pts:wave(left?W*.7:0,left?W:W*.3,rnd(480,640),rnd(0,6))});
+    state.ground=g;state.autoGround=true;
+  }
   const free=(x,y,pad)=>{
     if(lake&&Math.hypot((x-lake.x)/1.4,y-lake.y)<lake.r+pad)return false;
     if(river.some(q=>Math.hypot(q.x-x,q.y-y)<38+pad))return false;
-    if(y<110&&Math.abs(x-W/2)<280)return false;
+    if(y<115)return false;
     if(x>1050&&y>640)return false;
     return !items.some(o=>Math.hypot(o.x-x,o.y-y)<pad+22);
   };
@@ -689,7 +746,7 @@ function surprise(){
 
   const peaks=terr==='desert'?['mountain','hill','rock','volcano']:terr==='snow'?['mountain','mountain','mountain','hill']:['mountain','mountain','hill','volcano'];
   const nM=5;
-  for(let i=0;i<nM;i++){const x=90+i*(1020/(nM-1))+rnd(-30,30);const y=rnd(170,240);if(Math.abs(x-W/2)<180&&y<200)continue;add(i===2?'mountain':pick(peaks),x,y,rnd(1.35,1.9))}
+  for(let i=0;i<nM;i++){const x=90+i*(1020/(nM-1))+rnd(-30,30);const y=rnd(170,240);add(i===2?'mountain':pick(peaks),x,y,rnd(1.35,1.9))}
   const tall=items.filter(o=>o.type==='mountain');if(tall.length)pick(tall).label=pick(['Eagle Peak','Mount Tall','Thunder Top','Big Boulder Peak']);
 
   const sx=rnd(260,940),ex=clamp(sx+rnd(-260,260),120,W-120),ph=rnd(0,6);
@@ -716,10 +773,10 @@ function surprise(){
   if(Math.random()<.6)tryAdd('geyser',rnd(150,1050),rnd(320,700),80,40);
   if(Math.random()<.6)tryAdd('cave',rnd(150,1050),rnd(270,340),80,40);
 
-  const trees={meadow:['oak','oak','pine','birch','bush','flowers'],forest:['pine','pine','pine','oak','birch','bush'],desert:['cactus','cactus','palm','rock','flowers'],snow:['pine','pine','pine','birch']}[terr];
+  const trees={meadow:['oak','oak','pine','birch','bush','flowers'],forest:['pine','pine','pine','oak','birch','bush'],desert:['cactus','cactus','palm','rock','flowers'],snow:['pine','pine','pine','birch']};
   for(let c=0;c<5;c++){
     let tx=rnd(120,1080),ty=rnd(300,720),n=0;
-    for(let i=0;i<9;i++)if(tryAdd(pick(trees),tx,ty,85,18))n++;
+    for(let i=0;i<9;i++)if(tryAdd(pick(trees[terrainAt(tx,ty)]),tx,ty,85,18))n++;
   }
   const wild={meadow:['bear','deer','rabbit','fox','butterfly','eagle'],forest:['bear','deer','wolf','owl','squirrel','raccoon'],desert:['snake','rabbit','eagle','fox','turtle'],snow:['wolf','bison','owl','fox','rabbit']}[terr];
   const used=new Set();
