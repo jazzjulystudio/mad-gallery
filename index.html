@@ -96,6 +96,7 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
  .item{grid-template-columns:1fr;gap:14px}
 }
 @media(prefers-reduced-motion:reduce){.range li{transition:none}}
+@media(max-width:1000px){.dot{border-width:2px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -200,7 +201,7 @@ var PHOTOS=[
     var names={},labels=[];
     PHOTOS.forEach(function(p,x){if(p.lat==null)return;var o=names[p.place];if(!o){o=names[p.place]={p:p,list:[]};dots.push(o)}o.list.push(x)});
     dots.forEach(function(o){
-      var z=o.list.length>1?26:20;
+      var small=innerWidth<=1000,z=o.list.length>1?(small?20:26):(small?14:20);
       o.m=L.marker([o.p.lat,o.p.lng],{icon:L.divIcon({className:'',iconSize:[z,z],html:'<div class="dot" style="width:'+z+'px;height:'+z+'px">'+(o.list.length>1?o.list.length:'')+'</div>'}),riseOnHover:true}).addTo(map);
       o.m.bindTooltip(document.createTextNode(o.p.place).textContent,{permanent:true,direction:'right',offset:[z/2+2,0],className:'name'});
       o.m.getElement().setAttribute('aria-label',o.p.place+', open photo');
@@ -211,15 +212,22 @@ var PHOTOS=[
     OUTLINES.features.forEach(function(q){if(q.properties.c)labels.push(L.tooltip({permanent:true,direction:'center',className:'name area',interactive:false}).setLatLng([q.properties.c[1],q.properties.c[0]]).setContent(q.properties.n).addTo(map))});
     /* hide any label that would sit on top of another label or a dot */
     var tidy=function(){
-      var used=dots.map(function(o){return o.m.getElement().firstChild.getBoundingClientRect()});
-      labels.forEach(function(t,k){var e=t.getElement();if(!e)return;var a=e.getBoundingClientRect(),w=k<dots.length;
-        var hit=used.some(function(u,j){return !(w&&j===k)&&a.left<u.right+3&&a.right>u.left-3&&a.top<u.bottom&&a.bottom>u.top});
+      var used=dots.map(function(o){return o.m.getElement().firstChild.getBoundingClientRect()}),box=map.getContainer().getBoundingClientRect();
+      labels.forEach(function(t,k){
+        var e=t.getElement(),w=k<dots.length,a,hit;if(!e)return;
+        var bad=function(){a=e.getBoundingClientRect();return a.left<box.left||a.right>box.right||a.top<box.top||a.bottom>box.bottom||used.some(function(u,j){return !(w&&j===k)&&a.left<u.right+3&&a.right>u.left-3&&a.top<u.bottom&&a.bottom>u.top})};
+        /* a place name tries the right side of its dot, then the left */
+        if(w){var g=Math.abs(t.options.offset[0]);hit=['right','left'].every(function(s){t.options.direction=s;t.options.offset=[s==='right'?g:-g,0];t.update();return bad()})}
+        else hit=bad();
         e.style.visibility=hit?'hidden':'visible';if(!hit)used.push(a)});
     };
     map.on('zoomend moveend resize',tidy);
     /* on wide screens keep the dots to the right of the title */
-    var pad=function(){var w=map.getSize().x,big=innerWidth>800;return {paddingTopLeft:[big?w*.58:24,big?70:40],paddingBottomRight:[big?Math.max(150,w*.13):185,big?70:40],maxZoom:8,animate:false}};
-    var home=function(){if(dots.length)map.fitBounds(dots.map(function(o){return [o.p.lat,o.p.lng]}),pad());else map.setView([38,-97],4)};
+    var pad=function(){var w=map.getSize().x,big=innerWidth>800;return {paddingTopLeft:[big?w*.5:6,12],paddingBottomRight:[big?12:6,12],maxZoom:8,animate:false}};
+    /* opening view: the West, from the Canadian border down to Mexico and east to Colorado's edge.
+       Photos outside that box make the view grow to include them. */
+    var WEST=[[31.3,-124.8],[49.1,-102]];
+    var home=function(){var b=L.latLngBounds(WEST);dots.forEach(function(o){b.extend([o.p.lat,o.p.lng])});map.fitBounds(b,pad())};
     home();setTimeout(tidy,0);
     var lastW=innerWidth;addEventListener('resize',function(){if(innerWidth!==lastW){lastW=innerWidth;map.invalidateSize();home()}});
     if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tidy);
