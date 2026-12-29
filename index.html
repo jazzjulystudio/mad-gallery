@@ -1,263 +1,235 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jazz July Studio</title>
+<meta name="description" content="Maps, apps and docs by Jazz July Studio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/leaflet.css">
 <style>
-  :root{
-    --pine-900:#152a20;
-    --pine-800:#1f3b2c;
-    --pine-700:#2b4d3a;
-    --paper:#f2ead4;
-    --paper-dim:#e7dcbe;
-    --panel-bg:#e2e8dc;
-    --panel-line:#aebc9e;
-    --rust:#a35a2f;
-    --gold:#c69a35;
-    --ink:#23231d;
-    --muted:#6d6552;
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;}
-  body{
-    font-family:'Public Sans', system-ui, sans-serif;
-    background:var(--pine-900);
-    color:var(--ink);
-    min-height:100vh;
-  }
+:root{--night:#000;--snow:#f3f7fa;--sky:#6db3ea;--aspen:#f2b01e;--granite:#aab8c3;--line:#2b353d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--snow);font:18px/1.55 Overpass,"Segoe UI",system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:4px solid var(--aspen);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px}
 
-  header{
-    background:var(--pine-900);
-    color:var(--paper);
-    padding:20px 24px 32px;
-    text-align:center;
-    border-bottom:3px solid var(--rust);
-  }
-  .header-top{
-    display:flex;
-    justify-content:flex-end;
-    margin-bottom:20px;
-  }
-  .byline{
-    font-family:'Public Sans', sans-serif;
-    font-size:12px;
-    font-weight:600;
-    color:var(--paper-dim);
-    opacity:0.75;
-  }
-  .arrow{
-    display:inline-flex; align-items:center; justify-content:center;
-    width:52px; height:52px; background:var(--rust); color:var(--paper);
-    border-radius:50%; font-family:'Fraunces', serif; font-weight:700; font-size:22px;
-    margin-bottom:14px;
-  }
-  h1{
-    font-family:'Fraunces', serif;
-    font-weight:700;
-    font-size:clamp(28px, 5vw, 42px);
-    margin:0 0 10px;
-  }
-  .h1-sub{
-    font-family:'Public Sans', sans-serif;
-    font-size:15px;
-    font-weight:600;
-    color:var(--paper-dim);
-    opacity:0.85;
-    margin:0;
-  }
+/* top: the map fills the first screen and the title sits in the Pacific */
+.top{position:relative;height:clamp(560px,86vh,860px);border-bottom:2px solid var(--line)}
+.top .intro{text-shadow:0 0 14px #000,0 0 6px #000}
+/* photos: they form one cross-section, from the ocean on the left to the peaks on the right */
+.hero{position:relative;height:clamp(560px,52vw,760px);overflow:hidden}
+.intro{position:absolute;z-index:2;top:44px;left:max(32px,calc((100vw - 1240px)/2 + 32px));max-width:min(52vw,640px);pointer-events:none}
+.hero h2{margin:0;font-weight:900;font-size:clamp(34px,4vw,56px);line-height:1.05;letter-spacing:-.02em}
+.studio{margin:0 0 18px;font-weight:600}
+h1{margin:0;font-weight:900;font-size:clamp(46px,6.6vw,96px);line-height:1;letter-spacing:-.03em}
+.sub{margin:20px 0 0;font-size:20px;line-height:1.45;max-width:25em;color:var(--granite)}
+.range{position:absolute;inset:0;display:flex;margin:0;padding:0;list-style:none;
+ clip-path:polygon(0 66%,5% 65.4%,10% 66%,16% 65.6%,18% 59%,23% 55%,28% 57%,33% 55%,37% 50%,42% 52%,47% 45%,50% 47%,55% 37%,59% 40%,63% 31%,67% 35%,71% 22%,75% 27%,80% 11%,83% 17%,87% 4%,91% 13%,95% 7%,100% 12%,100% 100%,0 100%)}
+.range li{flex:1 1 0;min-width:0;transition:flex-grow .35s ease}
+.range li:hover,.range li:focus-within{flex-grow:1.7}
+.range button{position:relative;display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;color:#fff;font:inherit;text-align:left}
+.range img{position:absolute;left:0;top:var(--t);width:100%;height:calc(100% - var(--t));object-fit:cover;object-position:var(--p,50%) 50%}
+.range span{position:absolute;left:0;right:0;bottom:0;padding:44px 14px 14px;font-weight:600;font-size:16px;line-height:1.2;background:linear-gradient(transparent,rgb(0 0 0/.75))}
+.range button:focus-visible{outline-offset:-6px}
 
-  main{
-    max-width:1000px;
-    margin:0 auto;
-    padding:44px 24px 60px;
-  }
-  .gallery-heading{
-    text-align:center;
-    margin-bottom:36px;
-  }
-  .gallery-title{
-    display:inline-block;
-    font-family:'Fraunces', serif;
-    font-weight:700;
-    font-size:24px;
-    background:var(--gold);
-    color:var(--pine-900);
-    padding:7px 20px;
-    border-radius:18px;
-    transform:rotate(-1.5deg);
-    margin:0 0 8px;
-  }
-  .mad-aside{
-    display:block;
-    font-size:12px;
-    color:var(--paper-dim);
-    opacity:0.65;
-    font-style:italic;
-    margin:4px 0 0;
-  }
-  .category{margin-bottom:40px;}
-  .category:last-child{margin-bottom:0;}
-  .category-title{
-    font-family:'Fraunces', serif;
-    font-weight:700;
-    font-size:18px;
-    color:var(--paper);
-    margin:0 0 16px;
-    padding-bottom:8px;
-    border-bottom:2px solid var(--pine-700);
-  }
-  .grid{
-    display:grid;
-    grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
-    gap:22px;
-  }
-  .card{
-    background:var(--panel-bg);
-    border:1px solid var(--panel-line);
-    border-radius:14px;
-    padding:24px;
-    text-decoration:none;
-    color:var(--ink);
-    display:flex;
-    flex-direction:column;
-    gap:10px;
-    transition:transform .15s ease, box-shadow .15s ease;
-  }
-  .card:hover{
-    transform:translateY(-3px);
-    box-shadow:0 10px 24px rgba(0,0,0,0.25);
-  }
-  .card-icon{font-size:30px; line-height:1;}
-  .card h2{
-    font-family:'Fraunces', serif;
-    font-size:19px;
-    font-weight:700;
-    margin:0;
-  }
-  .card p{
-    font-size:13px;
-    color:var(--muted);
-    line-height:1.55;
-    margin:0;
-    flex:1;
-  }
-  .card-cta{
-    font-size:12.5px;
-    font-weight:700;
-    color:var(--pine-800);
-    display:flex;
-    align-items:center;
-    gap:5px;
-  }
-  .card:hover .card-cta{color:var(--rust);}
+/* index: M, A, D */
+.part{display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;padding:64px 0;border-top:2px solid var(--line)}
+.part:first-of-type{border-top:0}
+.part h2{margin:0;font-size:26px;font-weight:900;line-height:1.1}
+.part h2 b{display:block;font-size:190px;line-height:.78;letter-spacing:-.05em;color:var(--sky);margin:0 0 18px -8px}
+.items{margin:0;padding:0;list-style:none;display:grid;gap:36px}
+.item{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:center;text-decoration:none}
+.item img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border:2px solid var(--line)}
+.item strong{display:inline;font-size:28px;font-weight:900;line-height:1.15;letter-spacing:-.01em;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:5px;text-underline-offset:5px}
+.item:hover strong,.item:focus-visible strong{text-decoration-color:var(--aspen)}
+.item p{margin:10px 0 0;max-width:34em;color:var(--granite)}
+footer{border-top:2px solid var(--line);color:var(--granite);padding:32px 0;font-size:16px}
+footer p{margin:0}
 
-  .card.placeholder{
-    background:transparent;
-    border:2px dashed var(--panel-line);
-    align-items:center;
-    justify-content:center;
-    text-align:center;
-    cursor:default;
-    color:var(--paper-dim);
-  }
-  .card.placeholder:hover{transform:none; box-shadow:none;}
-  .card.placeholder .card-icon{opacity:0.5;}
-  .card.placeholder p{color:var(--paper-dim); opacity:0.7;}
+/* all photos: rows that fill themselves, any number of photos */
+.wall{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.wall li{flex:var(--r) 1 calc(var(--r)*230px)}
+.wall::after{content:"";flex:1000 1 0}
+.wall button{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}
+.wall img{display:block;width:100%;aspect-ratio:var(--r);object-fit:cover}
 
-  footer{
-    text-align:center;
-    padding:24px;
-    font-size:11.5px;
-    color:var(--paper-dim);
-    opacity:0.6;
-  }
+/* photo map */
+#map{height:100%;background:#000;font:inherit;z-index:0}
+.leaflet-interactive:focus-visible{outline:4px solid var(--aspen);outline-offset:3px}
+.dot{border-radius:50%;background:var(--aspen);border:3px solid #000;color:#000;font-weight:900;font-size:13px;line-height:1;display:grid;place-items:center}
+.leaflet-marker-icon:hover .dot{background:#fff;box-shadow:0 0 0 4px var(--aspen)}
+.leaflet-tooltip.name{background:none;border:0;box-shadow:none;padding:0;color:#fff;font:600 16px/1.2 Overpass,"Segoe UI",system-ui,sans-serif;text-shadow:0 0 4px #000,0 0 4px #000,0 0 4px #000}
+.leaflet-tooltip.name::before{display:none}
+.leaflet-tooltip.area{color:#7f919e;font-weight:400;font-size:15px}
+.leaflet-container .leaflet-bar a{width:44px;height:44px;line-height:44px;background:#10161b;color:#fff;border-color:var(--line)}
+.leaflet-container .leaflet-bar a.leaflet-disabled{color:#5d6b76}
+#wall{margin-top:8px;padding-top:24px}
 
-  @media (max-width: 480px){
-    header{padding:32px 18px 26px;}
-  }
+/* photo viewer */
+dialog{border:0;padding:0;background:#10161b;color:#fff;max-width:min(94vw,1300px);max-height:94vh}
+dialog::backdrop{background:rgb(0 0 0/.88)}
+dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.bar p{margin:0 auto 0 0;font-weight:600}
+.bar button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border:2px solid #6f8798;background:none;color:#fff;cursor:pointer}
+.bar button:hover{border-color:var(--aspen)}
+
+@media(max-width:800px){
+ .wrap{padding:0 20px}
+ .hero{height:auto;overflow:visible}
+ .intro{position:relative;top:auto;left:auto;max-width:none;padding:28px 20px 0}
+ h1{font-size:clamp(40px,13vw,84px)}
+ .scroll{overflow-x:auto;margin-top:-70px}
+ .range{position:relative;inset:auto;width:940px;height:360px;clip-path:polygon(0 39.6%,5% 39.2%,10% 39.6%,16% 39.4%,18% 35.4%,23% 33.0%,28% 34.2%,33% 33.0%,37% 30.0%,42% 31.2%,47% 27.0%,50% 28.2%,55% 22.2%,59% 24.0%,63% 18.6%,67% 21.0%,71% 13.2%,75% 16.2%,80% 6.6%,83% 10.2%,87% 2.4%,91% 7.8%,95% 4.2%,100% 7.2%,100% 100%,0 100%)}
+ .range img{top:calc(var(--t)*.6);height:calc(100% - var(--t)*.6)}
+ .top{height:auto}
+ #map{height:460px;margin-top:24px}
+ .top{display:flex;flex-direction:column-reverse}
+ .wall li{flex-basis:calc(var(--r)*130px)}
+ .part{grid-template-columns:1fr;gap:26px;padding:44px 0}
+ .part h2{display:flex;align-items:flex-end;gap:14px}
+ .part h2 b{font-size:110px;margin:0 0 0 -5px}
+ .item{grid-template-columns:1fr;gap:14px}
+}
+@media(prefers-reduced-motion:reduce){.range li{transition:none}}
 </style>
 </head>
 <body>
-  <header>
-    <div class="header-top">
-      <span class="byline">by Jazz July Studio</span>
-    </div>
-    <div class="arrow">🗺️</div>
-    <h1>Geographer's MAD Life</h1>
-    <p class="h1-sub">(Maps, Apps, Docs)</p>
-  </header>
+<header class="top">
+  <div id="map" role="region" aria-label="Map of where the photos were taken"></div>
+  <div class="intro">
+    <p class="studio">Jazz July Studio</p>
+    <h1>Geographer’s MAD Life</h1>
+    <p class="sub">Maps, apps, docs, and the occasional touch of madness.</p>
+  </div>
+</header>
 
-  <main>
-    <div class="gallery-heading">
-      <h2 class="gallery-title">🧪 MAD Gallery</h2>
-      <p class="mad-aside">(and the occasional touch of madness)</p>
-    </div>
+<section class="hero" id="photos">
+  <div class="intro">
+    <h2>Photos from the field</h2>
+    <p class="sub">From the ocean up to the peaks. Click any photo to see it large.</p>
+  </div>
+  <div class="scroll">
+  <ul class="range" id="range"></ul>
+  </div>
+</section>
+<div class="wrap"><ul class="wall" id="wall" hidden></ul></div>
 
-    <section class="category">
-      <h3 class="category-title">🗺️ Maps</h3>
-      <div class="grid">
-      <a class="card" href="mp-national-park-check-off/index.html" target="_blank" rel="noopener">
-        <div class="card-icon">🏞️</div>
-        <h2>National Parks Checklist</h2>
-        <p>Track which of the 101 U.S. &amp; Canada national parks you've visited, on an interactive map with real park boundaries. No login needed — your progress saves right in the link.</p>
-        <div class="card-cta">Open map &rarr;</div>
-      </a>
+<main class="wrap">
+  <section class="part">
+    <h2><b aria-hidden="true">M</b>Maps</h2>
+    <ul class="items">
+      <li><a class="item" href="mp-national-park-check-off/index.html" target="_blank" rel="noopener">
+        <img src="img/thumb-parks.jpg" alt="" loading="lazy">
+        <div><strong>National Parks Checklist</strong><p>Check off which of the 101 U.S. and Canada national parks you've visited. No login needed. Your progress saves right in the link.</p></div></a></li>
+      <li><a class="item" href="mp-astc-ahs-network-map/index.html" target="_blank" rel="noopener">
+        <img src="img/thumb-astc.jpg" alt="" loading="lazy">
+        <div><strong>ASTC &amp; AHS Network Map</strong><p>Find science centers, gardens, national park sites and zoos on one map, and see which places your membership is likely to cover.</p></div></a></li>
+    </ul>
+  </section>
+  <section class="part">
+    <h2><b aria-hidden="true">A</b>Apps</h2>
+    <ul class="items">
+      <li><a class="item" href="ap-national-park-maker/index.html" target="_blank" rel="noopener">
+        <img src="img/thumb-parkmaker.jpg" alt="" loading="lazy">
+        <div><strong>My National Park Maker</strong><p>A nature map creator for kids. Paint the ground, add rivers, trails and animals, then print your park.</p></div></a></li>
+    </ul>
+  </section>
+  <section class="part">
+    <h2><b aria-hidden="true">D</b>Docs</h2>
+    <ul class="items">
+      <li><a class="item" href="dc-arcgis-pro-address-point-alignment/index.html" target="_blank" rel="noopener">
+        <img src="img/thumb-align.jpg" alt="" loading="lazy">
+        <div><strong>Align Address Points in ArcGIS Pro</strong><p>Line up multi-story address points into straight rows and matching columns with built-in editing commands.</p></div></a></li>
+    </ul>
+  </section>
+</main>
+<footer><div class="wrap"><p>Jazz July Studio is a personal project.</p></div></footer>
 
-      <a class="card" href="mp-astc-ahs-network-map/index.html" target="_blank" rel="noopener">
-        <div class="card-icon">🔭</div>
-        <h2>ASTC &amp; AHS Network Map</h2>
-        <p>Find ASTC science centers, AHS gardens, National Park sites and AZA zoos on one map. Add a 90-mile buffer to see which places your membership is likely to cover.</p>
-        <div class="card-cta">Open map &rarr;</div>
-      </a>
-
-      <div class="card placeholder">
-        <div class="card-icon">✨</div>
-        <h2 style="color:var(--paper-dim);">More maps coming soon</h2>
-        <p>This spot's reserved for the next one.</p>
-      </div>
-      </div>
-    </section>
-
-    <section class="category">
-      <h3 class="category-title">📱 Apps</h3>
-      <div class="grid">
-        <a class="card" href="ap-national-park-maker/index.html" target="_blank" rel="noopener">
-          <div class="card-icon">🏕️</div>
-          <h2>My National Park Maker</h2>
-          <p>Interactive customized nature map creator for kids. Add rivers, trails, mountains, trees and animals to build your own park.</p>
-          <div class="card-cta">Open app &rarr;</div>
-        </a>
-
-        <div class="card placeholder">
-          <div class="card-icon">✨</div>
-          <h2 style="color:var(--paper-dim);">More apps coming soon</h2>
-          <p>This spot's reserved for the next one.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="category">
-      <h3 class="category-title">📄 Docs</h3>
-      <div class="grid">
-        <a class="card" href="dc-arcgis-pro-address-point-alignment/index.html" target="_blank" rel="noopener">
-          <div class="card-icon">📍</div>
-          <h2>Align Address Points in ArcGIS Pro</h2>
-          <p>Line up multi-story address points into straight rows and matching columns, using built-in ArcGIS Pro editing commands.</p>
-          <div class="card-cta">Read doc &rarr;</div>
-        </a>
-
-        <div class="card placeholder">
-          <div class="card-icon">✨</div>
-          <h2 style="color:var(--paper-dim);">More docs coming soon</h2>
-          <p>This spot's reserved for the next one.</p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer>Jazz July Studio &middot; a personal project</footer>
+<dialog id="viewer" aria-label="Photo">
+  <img id="big" alt="">
+  <div class="bar"><p id="cap"></p><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button><button type="button" id="close">Close</button></div>
+</dialog>
+<script src="lib/leaflet.js"></script>
+<script src="lib/outlines.js"></script>
+<script>
+/* Every photo on the page. To add one, put the file in img/ and add a line here.
+   Keep the order from ocean to peaks. focus = which part stays visible in a narrow slice (0 left, 100 right).
+   The mountain shows up to 6. With more than 6, each visit picks a new mix and all of them also appear below it.
+   lat and lng put the photo on the map. Photos with the same place name share one dot. Leave lat and lng out to keep a photo off the map. */
+var PHOTOS=[
+  {"file": "tide-pools.jpg", "title": "Tide pools", "alt": "Tide pools and rock shelves beside a blue ocean, with a pelican flying past", "focus": 62, "w": 1500, "h": 845, "place": "La Jolla", "lat": 32.848, "lng": -117.278},
+  {"file": "coast-oak.jpg", "title": "Oak above the ocean", "alt": "A lichen-covered oak on a hillside above the ocean", "focus": 45, "w": 1500, "h": 1125, "place": "Big Sur", "lat": 36.27, "lng": -121.81},
+  {"file": "sequoia-meadow.jpg", "title": "Meadow and giant trees", "alt": "A sunlit meadow ringed by giant sequoias", "focus": 40, "w": 1079, "h": 1439, "place": "Sequoia National Park", "lat": 36.555, "lng": -118.749},
+  {"file": "forest-river.jpg", "title": "Paddling day", "alt": "People paddling on green water between tall pines", "focus": 44, "w": 1500, "h": 845, "place": "Donner Lake", "lat": 39.324, "lng": -120.256},
+  {"file": "hot-spring-creek.jpg", "title": "Winding creek", "alt": "A winding creek below cloudy mountains, with a raven overhead", "focus": 60, "w": 942, "h": 1500, "place": "Hot Creek Geological Site", "lat": 37.661, "lng": -118.828},
+  {"file": "fall-aspens.jpg", "title": "Fall aspens", "alt": "Golden aspens below jagged granite peaks", "focus": 26, "w": 1500, "h": 1118, "place": "Bishop Creek", "lat": 37.27, "lng": -118.56}
+];
+(function(){
+  var SLOTS=6,TOPS=[64,49,44,30,10,3],n=PHOTOS.length,pick=[],i=0;
+  var d=document.getElementById('viewer'),big=document.getElementById('big'),range=document.getElementById('range');
+  if(n<=SLOTS)for(var a=0;a<n;a++)pick.push(a);
+  else for(var k=0;k<SLOTS;k++){var lo=Math.floor(k*n/SLOTS),hi=Math.floor((k+1)*n/SLOTS);pick.push(lo+Math.floor(Math.random()*(hi-lo)))}
+  var set=PHOTOS.map(function(p,x){return x});
+  function show(x){i=(x+set.length)%set.length;var p=PHOTOS[set[i]];document.getElementById('prev').hidden=document.getElementById('next').hidden=set.length<2;big.src='img/'+p.file;big.alt=p.alt;document.getElementById('cap').textContent=p.title+', '+p.place}
+  function tile(x,list,caption){
+    var p=PHOTOS[x],li=document.createElement('li'),b=document.createElement('button'),m=document.createElement('img');
+    b.type='button';m.alt=p.alt;if(!caption)m.loading='lazy';m.src='img/'+p.file;b.appendChild(m);
+    if(caption){var t=document.createElement('span');t.textContent=p.place;b.appendChild(t)}
+    b.onclick=function(){set=PHOTOS.map(function(p,y){return y});show(x);d.showModal()};li.appendChild(b);list.appendChild(li);return li;
+  }
+  pick.forEach(function(x,k){
+    var b=tile(x,range,true).firstChild;
+    /* top edge of the slice: the ridge height at that spot */
+    b.style.setProperty('--t',(n>=SLOTS?TOPS[k]:0)+'%');b.style.setProperty('--p',PHOTOS[x].focus+'%');
+  });
+  if(n>SLOTS){
+    document.getElementById('wall').hidden=false;
+    PHOTOS.forEach(function(p,x){tile(x,document.getElementById('wall'),false).style.setProperty('--r',(p.w/p.h).toFixed(3))});
+  }
+  /* photo map */
+  var dots=[];
+  if(window.L&&window.OUTLINES){
+    var map=L.map('map',{scrollWheelZoom:false,zoomSnap:.25,zoomDelta:1,minZoom:2,maxZoom:10,attributionControl:false,zoomControl:false}).setView([38,-97],4);
+    L.geoJSON(OUTLINES,{interactive:false,style:{color:'#52636f',weight:1.2,fillColor:'#151d23',fillOpacity:1}}).addTo(map);
+    L.control.zoom({position:innerWidth>800?'bottomright':'bottomleft'}).addTo(map);
+    var names={},labels=[];
+    PHOTOS.forEach(function(p,x){if(p.lat==null)return;var o=names[p.place];if(!o){o=names[p.place]={p:p,list:[]};dots.push(o)}o.list.push(x)});
+    dots.forEach(function(o){
+      var z=o.list.length>1?26:20;
+      o.m=L.marker([o.p.lat,o.p.lng],{icon:L.divIcon({className:'',iconSize:[z,z],html:'<div class="dot" style="width:'+z+'px;height:'+z+'px">'+(o.list.length>1?o.list.length:'')+'</div>'}),riseOnHover:true}).addTo(map);
+      o.m.bindTooltip(document.createTextNode(o.p.place).textContent,{permanent:true,direction:'right',offset:[z/2+2,0],className:'name'});
+      o.m.getElement().setAttribute('aria-label',o.p.place+', open photo');
+      /* a dot opens its photos; several photos at one place can be paged through */
+      o.m.on('click',function(){set=o.list.concat(dots.filter(function(q){return q!==o}).reduce(function(a,q){return a.concat(q.list)},[]));show(0);d.showModal()});
+      labels.push(o.m.getTooltip());
+    });
+    OUTLINES.features.forEach(function(q){if(q.properties.c)labels.push(L.tooltip({permanent:true,direction:'center',className:'name area',interactive:false}).setLatLng([q.properties.c[1],q.properties.c[0]]).setContent(q.properties.n).addTo(map))});
+    /* hide any label that would sit on top of another label or a dot */
+    var tidy=function(){
+      var used=dots.map(function(o){return o.m.getElement().firstChild.getBoundingClientRect()});
+      labels.forEach(function(t,k){var e=t.getElement();if(!e)return;var a=e.getBoundingClientRect(),w=k<dots.length;
+        var hit=used.some(function(u,j){return !(w&&j===k)&&a.left<u.right+3&&a.right>u.left-3&&a.top<u.bottom&&a.bottom>u.top});
+        e.style.visibility=hit?'hidden':'visible';if(!hit)used.push(a)});
+    };
+    map.on('zoomend moveend resize',tidy);
+    /* on wide screens keep the dots to the right of the title */
+    var pad=function(){var w=map.getSize().x,big=innerWidth>800;return {paddingTopLeft:[big?w*.58:24,big?70:40],paddingBottomRight:[big?Math.max(150,w*.13):185,big?70:40],maxZoom:8,animate:false}};
+    var home=function(){if(dots.length)map.fitBounds(dots.map(function(o){return [o.p.lat,o.p.lng]}),pad());else map.setView([38,-97],4)};
+    home();setTimeout(tidy,0);
+    var lastW=innerWidth;addEventListener('resize',function(){if(innerWidth!==lastW){lastW=innerWidth;map.invalidateSize();home()}});
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tidy);
+  }else document.getElementById('map').hidden=true;
+  document.getElementById('prev').onclick=function(){show(i-1)};
+  document.getElementById('next').onclick=function(){show(i+1)};
+  document.getElementById('close').onclick=function(){d.close()};
+  d.addEventListener('click',function(e){if(e.target===d)d.close()});
+  d.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')show(i-1);if(e.key==='ArrowRight')show(i+1)});
+})();
+</script>
 </body>
 </html>
