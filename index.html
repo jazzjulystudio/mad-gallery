@@ -95,8 +95,16 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
 .bar p{margin:0 auto 0 0;font-weight:600}
 .bar button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border:2px solid #6f8798;background:none;color:#fff;cursor:pointer}
 .bar button:hover{border-color:var(--aspen)}
+/* photo stories: under the photo, the caption and buttons stay on top while you read */
+.bar{position:sticky;top:0;z-index:1;background:#10161b}
+.told img{max-height:62vh}
+#stories article{max-width:42em;margin:0 auto;padding:10px 20px 28px;font-size:18px;line-height:1.6;color:#d5dee5}
+#stories h3{margin:26px 0 6px;font-size:22px;font-weight:900;line-height:1.2;color:#fff}
+#stories p{margin:0 0 14px}
+#stories .src{margin-top:24px;font-size:16px;color:var(--granite)}
+#stories a{text-decoration-color:var(--aspen);text-underline-offset:4px}
 /* phones: caption on its own line, buttons share the row below */
-@media(max-width:640px){dialog img{max-height:70vh}.bar{flex-wrap:wrap;gap:12px 8px;padding:14px}.bar p{flex:1 0 100%;margin:0;line-height:1.35}.bar button{flex:1 1 0;padding:0 6px}}
+@media(max-width:640px){dialog img{max-height:70vh}.told img{max-height:55vh}.bar{flex-wrap:wrap;gap:12px 8px;padding:14px}.bar p{flex:1 0 100%;margin:0;line-height:1.35}.bar button{flex:1 1 0;padding:0 6px}}
 
 @media(max-width:800px){
  .wrap{padding:0 20px}
@@ -200,6 +208,21 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
 <dialog id="viewer" aria-label="Photo">
   <img id="big" alt="">
   <div class="bar"><p id="cap"></p><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button><button type="button" id="close">Close</button></div>
+  <!-- Photo stories. To add one, copy an <article> and set data-photo to the photo's file name. It shows under that photo. -->
+  <div id="stories">
+    <article data-photo="canyonlands.jpg" hidden>
+      <p>I took this in January near the Island in the Sky Visitor Center in Canyonlands National Park, Utah, looking east. In one view you get desert shrubs, red rock mesas, deep canyons, and a line of snowy mountains about 30 miles away.</p>
+      <h3>What kind of landscape is this?</h3>
+      <p>This is high desert on the Colorado Plateau. The visitor center sits at about 5,900 feet, on top of a broad, flat mesa between the Green River to the west and the Colorado River to the east. The park gets only about 9 inches of rain and snow a year, so the plants are small and tough, and most of the rock is bare.</p>
+      <h3>How did it form?</h3>
+      <p>The rock came first. Over many millions of years, sand dunes, mudflats, rivers and shallow seas left layer on top of layer, and those layers slowly hardened into stone. The tall red cliffs are Wingate Sandstone, made from desert dunes about 200 million years old. A harder layer on top, the Kayenta Formation, works like a lid and protects the cliffs below it.</p>
+      <p>Later the whole region was lifted up. The rivers cut down into the rising land, and rain, ice and gravity widened the canyons. The flat-topped mesas are the pieces that have not worn away yet. The stair-step shape comes from the layers themselves: hard sandstone stands up as cliffs, and soft shale crumbles into slopes.</p>
+      <h3>Why is there snow behind a desert?</h3>
+      <p>Those are the La Sal Mountains, near Moab, and the reason is height. Their highest point, Mount Peale, is about 12,700 feet, more than 6,000 feet above where I was standing. Air gets colder as you go up, so the peaks can be 20 to 30 degrees Fahrenheit colder than the mesa. Mountains also push passing air upward, which cools it and squeezes out more rain and snow. It snows on the mesa in winter too, but the sun melts it much sooner.</p>
+      <p>The mountains also have a different origin from the canyons. Around 25 to 28 million years ago, magma pushed up between the rock layers and cooled underground without erupting. Erosion later stripped away the softer rock on top and left the hard cores standing as peaks. Geologists call these laccoliths.</p>
+      <p class="src">Read more: <a href="https://www.nps.gov/cany/learn/nature/geologicformations.htm" target="_blank" rel="noopener">Canyonlands geology (National Park Service)</a>, <a href="https://geology.utah.gov/tag/la-sal-mountains/" target="_blank" rel="noopener">La Sal Mountains (Utah Geological Survey)</a></p>
+    </article>
+  </div>
 </dialog>
 <script src="lib/leaflet.js"></script>
 <script src="lib/outlines.js"></script>
@@ -216,11 +239,11 @@ var PHOTOS=[
   {"file": "mono-lake.jpg", "title": "Tufa towers at sunset", "alt": "Craggy pale tufa towers rising from a calm lake at sunset, with low mountains behind", "focus": 20, "w": 1500, "h": 844, "place": "Mono Lake", "lat": 37.939, "lng": -119.027},
   {"file": "hot-spring-creek.jpg", "title": "Winding creek", "alt": "A winding creek below cloudy mountains, with a raven overhead", "focus": 60, "w": 942, "h": 1500, "place": "Hot Creek Geological Site", "lat": 37.661, "lng": -118.828},
   {"file": "fall-aspens.jpg", "title": "Fall aspens", "alt": "Golden aspens below jagged granite peaks", "focus": 26, "w": 1500, "h": 1118, "place": "Bishop Creek", "lat": 37.27, "lng": -118.56},
-  {"file": "canyonlands.jpg", "title": "Red mesas and snowy peaks", "alt": "Red rock mesas and canyons below a line of snow-covered mountains, with juniper trees in front", "focus": 24, "w": 1500, "h": 844, "place": "Canyonlands National Park", "lat": 38.39, "lng": -109.86}
+  {"file": "canyonlands.jpg", "title": "Red mesas and snowy peaks", "alt": "Red rock mesas and canyons below a line of snow-covered mountains, with juniper trees in front", "focus": 24, "w": 1500, "h": 844, "place": "Canyonlands National Park", "lat": 38.46, "lng": -109.821}
 ];
 (function(){
   var SLOTS=8,n=PHOTOS.length,pick=[],i=0;
-  var d=document.getElementById('viewer'),big=document.getElementById('big'),range=document.getElementById('range');
+  var d=document.getElementById('viewer'),big=document.getElementById('big'),range=document.getElementById('range'),stories=[].slice.call(document.querySelectorAll('#stories article'));
   if(n<=SLOTS)for(var a=0;a<n;a++)pick.push(a);
   else for(var k=0;k<SLOTS;k++){var lo=Math.floor(k*n/SLOTS),hi=Math.floor((k+1)*n/SLOTS);pick.push(lo+Math.floor(Math.random()*(hi-lo)))}
   /* highest point of the ridge (in %) inside each slice, read from the same outline as .range in the CSS */
@@ -228,7 +251,8 @@ var PHOTOS=[
   function ridgeAt(x){for(var j=1;j<RIDGE.length;j++)if(x<=RIDGE[j][0]){var a=RIDGE[j-1],b=RIDGE[j];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return 12}
   function topOf(k){var l=k*100/pick.length,r=(k+1)*100/pick.length,t=Math.min(ridgeAt(l),ridgeAt(r));RIDGE.forEach(function(q){if(q[0]>l&&q[0]<r)t=Math.min(t,q[1])});return Math.max(0,t-1)}
   var set=PHOTOS.map(function(p,x){return x});
-  function show(x){i=(x+set.length)%set.length;var p=PHOTOS[set[i]];document.getElementById('prev').hidden=document.getElementById('next').hidden=set.length<2;big.src='img/'+p.file;big.alt=p.alt;document.getElementById('cap').textContent=p.title+', '+p.place}
+  function show(x){i=(x+set.length)%set.length;var p=PHOTOS[set[i]];document.getElementById('prev').hidden=document.getElementById('next').hidden=set.length<2;big.src='img/'+p.file;big.alt=p.alt;document.getElementById('cap').textContent=p.title+', '+p.place;
+    var told=false;stories.forEach(function(e){e.hidden=e.getAttribute('data-photo')!==p.file;if(!e.hidden)told=true});d.classList.toggle('told',told);d.scrollTop=0}
   function tile(x,list,caption){
     var p=PHOTOS[x],li=document.createElement('li'),b=document.createElement('button'),m=document.createElement('img');
     b.type='button';m.alt=p.alt;if(!caption)m.loading='lazy';m.src='img/'+p.file;b.appendChild(m);
