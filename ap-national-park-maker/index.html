@@ -144,14 +144,16 @@ svg text.compassN{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22p
   #map{width:100%;height:auto;max-height:7.85in}
 }
 </style>
+<style>:root{padding-top:0}</style>
 </head>
 <body>
+<site-header size="page" on="Apps" style="--sh-bg:#1F4D35;--sh-ink:#fff">
+<h1 slot="title">My National Park Maker</h1><p slot="sub">A nature map creator for kids</p>
+<a href="../">Jazz July Studio</a></site-header>
+<script src="../site-header.js"></script>
 <div class="app">
   <header class="top">
-    <h1 class="brand">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#sym-pine"/></svg>
-      <span>Park Maker</span>
-    </h1>
+    
     <button class="btn primary bigbtn" id="surpriseBtn">🎲 Surprise Park</button>
     <button class="btn startbtn bigbtn" id="clearBtn">✏️ Start Over</button>
     <div class="namefield">

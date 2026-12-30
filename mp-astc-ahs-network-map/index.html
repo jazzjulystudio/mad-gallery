@@ -792,13 +792,24 @@ dialog.info .warn a{color:inherit;text-decoration:underline}
 }
 @media(prefers-reduced-motion:reduce){.sheet{transition:none}}
 </style>
+<style>/* room for the shared site header */
+:root{--jj:calc(56px + env(safe-area-inset-top,0px))}
+site-header{height:var(--jj)}
+#map,.load{top:var(--jj)}
+.rulebar{top:calc(var(--jj) + 10px)}
+@media(min-width:900px){.sheet{top:var(--jj)}.grab{padding-top:16px}}
+</style>
 </head>
 <body>
+<site-header size="page" on="Maps" style="--sh-bg:var(--sea);--sh-ink:var(--ink)">
+<h1 slot="title">ASTC &amp; AHS Network Map</h1><p slot="sub">with NPS &amp; Zoo</p>
+<a href="../">Jazz July Studio</a></site-header>
+<script src="../site-header.js"></script>
 <div class="load" id="load">Loading the museum and garden map…</div>
 <script>window.addEventListener("error",function(e){var l=document.getElementById("load");if(l)l.textContent="Something went wrong while loading the map ("+(e.message||"a file is missing")+"). If you opened it from inside a zip, unzip it first.";});</script>
 <div id="map" role="application" aria-label="Map of ASTC Science Centers, AHS Gardens and National Park Sites"></div>
 <section class="sheet" id="sheet" aria-label="Zones and places">
- <div class="grab" id="grab" tabindex="0" role="button" aria-label="Show or hide the places panel"><i></i><h1 class="ttl">ASTC &amp; AHS Network Map<small>with NPS &amp; Zoo</small></h1><p class="asof" id="asof"></p><p class="sum" id="sum">Loading places<small>Add a buffer to see which places the 90-mile rule excludes (see The 90-mile rule below).</small></p></div>
+ <div class="grab" id="grab" tabindex="0" role="button" aria-label="Show or hide the places panel"><i></i><p class="asof" id="asof"></p><p class="sum" id="sum">Loading places<small>Add a buffer to see which places the 90-mile rule excludes (see The 90-mile rule below).</small></p></div>
  <div class="body" id="body">
   <button class="btn about" type="button" id="discBtn">Map Details</button>
   <button class="btn about" type="button" id="aboutBtn">Map Disclaimer</button>
