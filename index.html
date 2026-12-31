@@ -49,7 +49,7 @@ h1{margin:0;font-weight:900;font-size:clamp(46px,6.6vw,96px);line-height:1;lette
 .range li{flex:1 1 0;min-width:0;transition:flex-grow .35s ease}
 .range li:hover,.range li:focus-within{flex-grow:1.7}
 .range button{position:relative;display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;color:#fff;font:inherit;text-align:left}
-.range img{position:absolute;left:0;top:var(--t);width:100%;height:calc(100% - var(--t));object-fit:cover;object-position:var(--p,50%) 50%}
+.range img{position:absolute;left:0;top:var(--t);width:100%;height:calc(100% - var(--t));object-fit:cover;object-position:var(--p,50%) var(--q,50%)}
 .range span{position:absolute;left:0;right:0;bottom:0;padding:44px 14px 14px;font-weight:600;font-size:16px;line-height:1.2;background:linear-gradient(transparent,rgb(0 0 0/.75))}
 .range button:focus-visible{outline-offset:-6px}
 
@@ -236,6 +236,18 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
       <p>The ground here is granite, which cooled from molten rock deep underground about 100 million years ago. Much later the Sierra Nevada was pushed up, and erosion uncovered the granite. Snowmelt collects in low spots and keeps the soil wet and boggy. Grasses and wildflowers grow well there, but big trees do better on the drier ground around the edge, so the meadow stays open with giant sequoias in a ring around it.</p>
       <p class="src">Read more: <a href="https://www.nps.gov/seki/learn/nature/geology_overview.htm" target="_blank" rel="noopener">Geology of the parks (National Park Service)</a></p>
     </article>
+    <article data-photo="hoh-rainforest.jpg" hidden>
+      <p>I took this on a summer day in the Hoh Rain Forest, in Olympic National Park, Washington. It was raining a little, which is a good way to see this place.</p>
+      <h3>Why is this place unique?</h3>
+      <p>Most people think of rainforests as hot and tropical. This one is cool. It is a temperate rainforest, a rare kind that grows in only a few parts of the world, including Chile and New Zealand. It once ran along the coast from Oregon to Alaska, and the Hoh is one of the best pieces left in the lower 48 states.</p>
+      <p>Almost everything here has something growing on it. Mosses, ferns and lichens hang from the branches, but they only use the trees as a place to sit and do not harm them. The biggest trees are Sitka spruce and western hemlock, and some stand more than 200 feet tall. Young trees often start life on top of a fallen log, because the ground is too crowded with plants.</p>
+      <h3>Why is it so wet?</h3>
+      <p>The valley faces west, toward the Pacific Ocean. Storms come in from the sea and run into the Olympic Mountains. The air is forced up, cools, and drops its water as rain, about 12 to 14 feet of it a year. Summer is the drier season, but fog and light rain help keep the forest green. The ocean also keeps the temperature mild, so the valley floor rarely freezes.</p>
+      <h3>How did the landscape form?</h3>
+      <p>The mountains started at the bottom of the ocean. One of the plates that make up the Earth's surface is sliding under North America here. As it went down, sand, mud and lava rock from the sea floor were scraped off, piled up against the continent and pushed into mountains. This has been going on for about 40 million years.</p>
+      <p>Then ice shaped the valley. During the Ice Age, glaciers flowed down from the mountains and carved the Hoh valley into a wide U shape. When the ice melted back, it left a broad, low valley open to the ocean storms, and the forest grew in. Glaciers still sit high on Mount Olympus, and their meltwater feeds the Hoh River.</p>
+      <p class="src">Read more: <a href="https://www.nps.gov/olym/learn/nature/temperate-rain-forests.htm" target="_blank" rel="noopener">Temperate rain forests (National Park Service)</a>, <a href="https://www.nps.gov/olym/learn/nature/geology.htm" target="_blank" rel="noopener">Geology of Olympic (National Park Service)</a>, <a href="https://dnr.wa.gov/node/411" target="_blank" rel="noopener">Olympic Mountains (Washington Department of Natural Resources)</a></p>
+    </article>
     <article data-photo="snowy-sequoias.jpg" hidden>
       <h3>Where is this?</h3>
       <p>Giant Forest, in Sequoia National Park, California.</p>
@@ -287,12 +299,13 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
 var TYPES=["Coast & Islands","Forests & Big Trees","Lakes, Rivers & Waterfalls","Desert & Dunes","Canyons & Red Rock","Volcanoes & Geysers","Snow & Ice","Mountains & Peaks"];
 /* Every photo on the page. To add one, put the file in img/ and add a line here. type must match a name in TYPES.
    Each visit shows one photo of each type. Opening it pages through that type first, then the other photos.
-   focus = which part stays visible in a narrow slice (0 left, 100 right).
+   focus = which part stays visible in a narrow slice (0 left, 100 right). focusY is optional, for tall photos (0 top, 100 bottom).
    lat and lng put the photo on the map. Photos with the same place name share one dot. Leave lat and lng out to keep a photo off the map. */
 var PHOTOS=[
   {"file": "tide-pools.jpg", "type": "Coast & Islands", "title": "Tide pools", "alt": "Tide pools and rock shelves beside a blue ocean, with a pelican flying past", "focus": 62, "w": 1500, "h": 845, "place": "La Jolla", "lat": 32.848, "lng": -117.278},
   {"file": "coast-oak.jpg", "type": "Coast & Islands", "title": "Oak above the ocean", "alt": "A lichen-covered oak on a hillside above the ocean", "focus": 45, "w": 1500, "h": 1125, "place": "Big Sur", "lat": 36.27, "lng": -121.81},
   {"file": "sequoia-meadow.jpg", "type": "Forests & Big Trees", "title": "Meadow and giant trees", "alt": "A sunlit meadow ringed by giant sequoias", "focus": 40, "w": 1079, "h": 1439, "place": "Sequoia National Park", "lat": 36.555, "lng": -118.749},
+  {"file": "hoh-rainforest.jpg", "type": "Forests & Big Trees", "title": "Mossy trail in the rain", "alt": "Two hikers in rain gear, seen from behind, on a trail through ferns and tall trees draped in moss", "focus": 66, "focusY": 80, "w": 844, "h": 1500, "place": "Hoh Rain Forest", "lat": 47.861, "lng": -123.935},
   {"file": "snowy-sequoias.jpg", "type": "Snow & Ice", "title": "Snowstorm in the Giant Forest", "alt": "Giant sequoias and snow-loaded evergreens in falling snow, with cabin roofs buried in deep snow", "focus": 70, "w": 1500, "h": 844, "place": "Sequoia National Park", "lat": 36.555, "lng": -118.749},
   {"file": "forest-river.jpg", "type": "Lakes, Rivers & Waterfalls", "title": "Paddling day", "alt": "People paddling on green water between tall pines", "focus": 44, "w": 1500, "h": 845, "place": "Donner Lake", "lat": 39.324, "lng": -120.256},
   {"file": "mono-lake.jpg", "type": "Lakes, Rivers & Waterfalls", "title": "Tufa towers at sunset", "alt": "Craggy pale tufa towers rising from a calm lake at sunset, with low mountains behind", "focus": 20, "w": 1500, "h": 844, "place": "Mono Lake", "lat": 37.939, "lng": -119.027},
@@ -321,7 +334,7 @@ var PHOTOS=[
   pick.forEach(function(x,k){
     var b=tile(x,groups[k]).firstChild;
     /* top edge of the slice: the ridge height at that spot */
-    b.style.setProperty('--t',topOf(k)+'%');b.style.setProperty('--p',PHOTOS[x].focus+'%');
+    b.style.setProperty('--t',topOf(k)+'%');b.style.setProperty('--p',PHOTOS[x].focus+'%');if(PHOTOS[x].focusY!=null)b.style.setProperty('--q',PHOTOS[x].focusY+'%');
   });
   /* photo map */
   var dots=[];
