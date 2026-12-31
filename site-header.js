@@ -9,7 +9,7 @@
    on: the menu item to underline (Maps, Apps or Docs). */
 (function () {
   var COFFEE = 'https://ko-fi.com/jazzjuly';           // set to '' to hide the coffee button
-  var LINKS = [['Maps', '#maps'], ['Apps', '#apps'], ['Docs', '#docs'], ['About', '#about'], ['Contact', '#contact']];
+  var LINKS = [['Maps', '#maps'], ['Apps', '#apps'], ['Docs', '#docs'], ['About', '#about']];
   var BASE = new URL('.', document.currentScript.src).href;
 
   var CSS = `
@@ -78,7 +78,7 @@ li .cup{justify-content:center;gap:8px;margin-top:10px;padding:0 16px;border-rad
         '<a class="logo" href="' + (home ? '#top' : BASE) + '" aria-label="Jazz July Studio, ' + (home ? 'back to top' : 'main page') + '">' + LOGO +
         '<span class="name" aria-hidden="true"><span class="jz">Jazz</span> <span class="jl">July</span><span class="st"><i>S</i><i>T</i><i>U</i><i>D</i><i>I</i><i>O</i></span></span></a>' +
         '<div class="mid"><div class="ttl"><slot name="title"></slot><slot name="sub"></slot></div><slot name="extra"></slot></div>' +
-        '<div class="panel" id="links"><ul>' + LINKS.map(function (l) {
+        '<div class="panel" id="links"><ul>' + (home ? '' : '<li><a href="' + BASE + '">Home</a></li>') + LINKS.map(function (l) {
           return '<li><a href="' + (home ? '' : BASE) + l[1] + '"' + (l[0] === on ? ' class="on"' : '') + '>' + l[0] + '</a></li>';
         }).join('') + (COFFEE ? '<li>' + cup + '</li>' : '') + '</ul></div>' +
         '<button class="more" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></nav>';
