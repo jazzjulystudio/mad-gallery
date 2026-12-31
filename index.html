@@ -68,11 +68,6 @@ footer{border-top:2px solid var(--line);color:var(--granite);padding:32px 0;font
 footer p{margin:0}
 
 /* photos that did not fit on the mountain: rows that fill themselves, any number of photos */
-.wall{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
-.wall li{flex:var(--r) 1 calc(var(--r)*230px)}
-.wall::after{content:"";flex:1000 1 0}
-.wall button{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}
-.wall img{display:block;width:100%;aspect-ratio:var(--r);object-fit:cover}
 
 /* photo map */
 #map{height:100%;background:#000;font:inherit;z-index:0}
@@ -85,7 +80,6 @@ footer p{margin:0}
 .leaflet-tooltip.area{color:#7f919e;font-weight:400;font-size:15px}
 .leaflet-container .leaflet-bar a{width:44px;height:44px;line-height:44px;background:#10161b;color:#fff;border-color:var(--line)}
 .leaflet-container .leaflet-bar a.leaflet-disabled{color:#5d6b76}
-#wall{margin-top:8px;padding-top:24px}
 
 /* photo viewer */
 dialog{border:0;padding:0;background:#10161b;color:#fff;max-width:min(94vw,1300px);max-height:94vh}
@@ -95,6 +89,9 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
 .bar p{margin:0 auto 0 0;font-weight:600}
 .bar button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border:2px solid #6f8798;background:none;color:#fff;cursor:pointer}
 .bar button:hover{border-color:var(--aspen)}
+#cap b{display:block;font-size:14px;font-weight:700;color:var(--aspen)}
+#cap strong{display:block;font-size:20px;font-weight:800;line-height:1.25}
+#cap span{display:block;font-size:16px;color:#d5dee5}
 /* photo stories: under the photo, the caption and buttons stay on top while you read */
 .bar{position:sticky;top:0;z-index:1;background:#10161b}
 .told img{max-height:62vh}
@@ -123,15 +120,14 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
  .me{grid-template-columns:1fr;gap:36px;padding:44px 0}
  #map{height:460px;margin-top:24px}
  .top{display:flex;flex-direction:column-reverse}
- .wall li{flex-basis:calc(var(--r)*130px)}
  .part{grid-template-columns:1fr;gap:26px;padding:44px 0}
  .part h2{display:flex;align-items:flex-end;gap:14px}
  .part h2 b{font-size:110px;margin:0 0 0 -5px}
  .item{grid-template-columns:1fr;gap:14px}
 }
-/* small screens: a last photo left alone in its row fills the row */
-@media(max-width:559px){.range li:last-child:nth-child(odd){grid-column:1/-1;aspect-ratio:8/5}}
-@media(min-width:560px) and (max-width:800px){.range{grid-template-columns:repeat(3,1fr)}.range li:last-child:nth-child(3n+1){grid-column:1/-1;aspect-ratio:12/5}.range li:last-child:nth-child(3n+2){grid-column:span 2;aspect-ratio:auto}}
+/* tablets: two even rows of four */
+@media(min-width:560px) and (max-width:800px){.range{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:1100px){.range span{padding:40px 10px 12px;font-size:15px}}
 /* phones: keep all five menu links on one line */
 @media(max-width:480px){.menu ul{width:100%;justify-content:space-between;gap:0 8px;font-size:clamp(14px,4.4vw,18px)}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -159,7 +155,6 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
   <ul class="range" id="range"></ul>
   </div>
 </section>
-<div class="wrap"><ul class="wall" id="wall" hidden></ul></div>
 
 <main class="wrap">
   <section class="part" id="maps">
@@ -205,7 +200,7 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
 
 <dialog id="viewer" aria-label="Photo">
   <img id="big" alt="">
-  <div class="bar"><p id="cap"></p><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button><button type="button" id="close">Close</button></div>
+  <div class="bar"><p id="cap"><b id="cap-type"></b><strong id="cap-place"></strong><span id="cap-title"></span></p><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button><button type="button" id="close">Close</button></div>
   <!-- Photo stories. To add one, copy an <article> and set data-photo to the photo's file name. It shows under that photo. -->
   <div id="stories">
     <article data-photo="canyonlands.jpg" hidden>
@@ -225,49 +220,46 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
 <script src="lib/leaflet.js"></script>
 <script src="lib/outlines.js"></script>
 <script>
-/* Every photo on the page. To add one, put the file in img/ and add a line here.
-   Keep the order from ocean to peaks. focus = which part stays visible in a narrow slice (0 left, 100 right).
-   The mountain shows up to 8. With more than 8, each visit picks a new mix and the rest appear below it, so no photo shows twice.
+/* The landscape types, in order from ocean to peaks. Each type with a photo gets one tile. */
+var TYPES=["Coast & Islands","Forests & Big Trees","Lakes, Rivers & Waterfalls","Desert & Dunes","Canyons & Red Rock","Volcanoes & Geysers","Snow & Ice","Mountains & Peaks"];
+/* Every photo on the page. To add one, put the file in img/ and add a line here. type must match a name in TYPES.
+   Each visit shows one photo of each type. Opening it pages through that type first, then the other photos.
+   focus = which part stays visible in a narrow slice (0 left, 100 right).
    lat and lng put the photo on the map. Photos with the same place name share one dot. Leave lat and lng out to keep a photo off the map. */
 var PHOTOS=[
-  {"file": "tide-pools.jpg", "title": "Tide pools", "alt": "Tide pools and rock shelves beside a blue ocean, with a pelican flying past", "focus": 62, "w": 1500, "h": 845, "place": "La Jolla", "lat": 32.848, "lng": -117.278},
-  {"file": "coast-oak.jpg", "title": "Oak above the ocean", "alt": "A lichen-covered oak on a hillside above the ocean", "focus": 45, "w": 1500, "h": 1125, "place": "Big Sur", "lat": 36.27, "lng": -121.81},
-  {"file": "sequoia-meadow.jpg", "title": "Meadow and giant trees", "alt": "A sunlit meadow ringed by giant sequoias", "focus": 40, "w": 1079, "h": 1439, "place": "Sequoia National Park", "lat": 36.555, "lng": -118.749},
-  {"file": "snowy-sequoias.jpg", "title": "Snowstorm in the Giant Forest", "alt": "Giant sequoias and snow-loaded evergreens in falling snow, with cabin roofs buried in deep snow", "focus": 70, "w": 1500, "h": 844, "place": "Sequoia National Park", "lat": 36.555, "lng": -118.749},
-  {"file": "forest-river.jpg", "title": "Paddling day", "alt": "People paddling on green water between tall pines", "focus": 44, "w": 1500, "h": 845, "place": "Donner Lake", "lat": 39.324, "lng": -120.256},
-  {"file": "mono-lake.jpg", "title": "Tufa towers at sunset", "alt": "Craggy pale tufa towers rising from a calm lake at sunset, with low mountains behind", "focus": 20, "w": 1500, "h": 844, "place": "Mono Lake", "lat": 37.939, "lng": -119.027},
-  {"file": "desert-dunes.jpg", "title": "Sand dunes under clouds", "alt": "Rolling sand dunes dotted with green shrubs, with dark mountains under a cloudy sky", "focus": 60, "w": 1500, "h": 844, "place": "Death Valley National Park", "lat": 36.606, "lng": -117.115},
-  {"file": "hot-spring-creek.jpg", "title": "Winding creek", "alt": "A winding creek below cloudy mountains, with a raven overhead", "focus": 60, "w": 942, "h": 1500, "place": "Hot Creek Geological Site", "lat": 37.661, "lng": -118.828},
-  {"file": "fall-aspens.jpg", "title": "Fall aspens", "alt": "Golden aspens below jagged granite peaks", "focus": 26, "w": 1500, "h": 1118, "place": "Bishop Creek", "lat": 37.27, "lng": -118.56},
-  {"file": "canyonlands.jpg", "title": "Red mesas and snowy peaks", "alt": "Red rock mesas and canyons below a line of snow-covered mountains, with juniper trees in front", "focus": 24, "w": 1500, "h": 844, "place": "Canyonlands National Park", "lat": 38.46, "lng": -109.821}
+  {"file": "tide-pools.jpg", "type": "Coast & Islands", "title": "Tide pools", "alt": "Tide pools and rock shelves beside a blue ocean, with a pelican flying past", "focus": 62, "w": 1500, "h": 845, "place": "La Jolla", "lat": 32.848, "lng": -117.278},
+  {"file": "coast-oak.jpg", "type": "Coast & Islands", "title": "Oak above the ocean", "alt": "A lichen-covered oak on a hillside above the ocean", "focus": 45, "w": 1500, "h": 1125, "place": "Big Sur", "lat": 36.27, "lng": -121.81},
+  {"file": "sequoia-meadow.jpg", "type": "Forests & Big Trees", "title": "Meadow and giant trees", "alt": "A sunlit meadow ringed by giant sequoias", "focus": 40, "w": 1079, "h": 1439, "place": "Sequoia National Park", "lat": 36.555, "lng": -118.749},
+  {"file": "snowy-sequoias.jpg", "type": "Snow & Ice", "title": "Snowstorm in the Giant Forest", "alt": "Giant sequoias and snow-loaded evergreens in falling snow, with cabin roofs buried in deep snow", "focus": 70, "w": 1500, "h": 844, "place": "Sequoia National Park", "lat": 36.555, "lng": -118.749},
+  {"file": "forest-river.jpg", "type": "Lakes, Rivers & Waterfalls", "title": "Paddling day", "alt": "People paddling on green water between tall pines", "focus": 44, "w": 1500, "h": 845, "place": "Donner Lake", "lat": 39.324, "lng": -120.256},
+  {"file": "mono-lake.jpg", "type": "Lakes, Rivers & Waterfalls", "title": "Tufa towers at sunset", "alt": "Craggy pale tufa towers rising from a calm lake at sunset, with low mountains behind", "focus": 20, "w": 1500, "h": 844, "place": "Mono Lake", "lat": 37.939, "lng": -119.027},
+  {"file": "desert-dunes.jpg", "type": "Desert & Dunes", "title": "Sand dunes under clouds", "alt": "Rolling sand dunes dotted with green shrubs, with dark mountains under a cloudy sky", "focus": 60, "w": 1500, "h": 844, "place": "Death Valley National Park", "lat": 36.606, "lng": -117.115},
+  {"file": "hot-spring-creek.jpg", "type": "Volcanoes & Geysers", "title": "Winding creek", "alt": "A winding creek below cloudy mountains, with a raven overhead", "focus": 60, "w": 942, "h": 1500, "place": "Hot Creek Geological Site", "lat": 37.661, "lng": -118.828},
+  {"file": "fall-aspens.jpg", "type": "Mountains & Peaks", "title": "Fall aspens", "alt": "Golden aspens below jagged granite peaks", "focus": 26, "w": 1500, "h": 1118, "place": "Bishop Creek", "lat": 37.27, "lng": -118.56},
+  {"file": "canyonlands.jpg", "type": "Canyons & Red Rock", "title": "Red mesas and snowy peaks", "alt": "Red rock mesas and canyons below a line of snow-covered mountains, with juniper trees in front", "focus": 24, "w": 1500, "h": 844, "place": "Canyonlands National Park", "lat": 38.46, "lng": -109.821}
 ];
 (function(){
-  var SLOTS=8,n=PHOTOS.length,pick=[],i=0;
+  var pick=[],i=0;
+  var groups=TYPES.map(function(y){return PHOTOS.map(function(p,x){return x}).filter(function(x){return PHOTOS[x].type===y})}).filter(function(g){return g.length});
+  groups.forEach(function(g){pick.push(g[Math.floor(Math.random()*g.length)])});
   var d=document.getElementById('viewer'),big=document.getElementById('big'),range=document.getElementById('range'),stories=[].slice.call(document.querySelectorAll('#stories article'));
-  if(n<=SLOTS)for(var a=0;a<n;a++)pick.push(a);
-  else for(var k=0;k<SLOTS;k++){var lo=Math.floor(k*n/SLOTS),hi=Math.floor((k+1)*n/SLOTS);pick.push(lo+Math.floor(Math.random()*(hi-lo)))}
   /* highest point of the ridge (in %) inside each slice, read from the same outline as .range in the CSS */
   var RIDGE=[[0,66],[5,65.4],[10,66],[16,65.6],[18,59],[23,55],[28,57],[33,55],[37,50],[42,52],[47,45],[50,47],[55,37],[59,40],[63,31],[67,35],[71,22],[75,27],[80,11],[83,17],[87,4],[91,13],[95,7],[100,12]];
   function ridgeAt(x){for(var j=1;j<RIDGE.length;j++)if(x<=RIDGE[j][0]){var a=RIDGE[j-1],b=RIDGE[j];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return 12}
   function topOf(k){var l=k*100/pick.length,r=(k+1)*100/pick.length,t=Math.min(ridgeAt(l),ridgeAt(r));RIDGE.forEach(function(q){if(q[0]>l&&q[0]<r)t=Math.min(t,q[1])});return Math.max(0,t-1)}
   var set=PHOTOS.map(function(p,x){return x});
-  function show(x){i=(x+set.length)%set.length;var p=PHOTOS[set[i]];document.getElementById('prev').hidden=document.getElementById('next').hidden=set.length<2;big.src='img/'+p.file;big.alt=p.alt;document.getElementById('cap').textContent=p.title+', '+p.place;
+  function show(x){i=(x+set.length)%set.length;var p=PHOTOS[set[i]];document.getElementById('prev').hidden=document.getElementById('next').hidden=set.length<2;big.src='img/'+p.file;big.alt=p.alt;['type','place','title'].forEach(function(k){document.getElementById('cap-'+k).textContent=p[k]||''});
     var told=false;stories.forEach(function(e){e.hidden=e.getAttribute('data-photo')!==p.file;if(!e.hidden)told=true});d.classList.toggle('told',told);d.scrollTop=0}
-  function tile(x,list,caption){
-    var p=PHOTOS[x],li=document.createElement('li'),b=document.createElement('button'),m=document.createElement('img');
-    b.type='button';m.alt=p.alt;if(!caption)m.loading='lazy';m.src='img/'+p.file;b.appendChild(m);
-    if(caption){var t=document.createElement('span');t.textContent=p.place;b.appendChild(t)}
-    b.onclick=function(){set=PHOTOS.map(function(p,y){return y});show(x);d.showModal()};li.appendChild(b);list.appendChild(li);return li;
+  function tile(x,g){
+    var p=PHOTOS[x],li=document.createElement('li'),b=document.createElement('button'),m=document.createElement('img'),s=document.createElement('span');
+    b.type='button';m.alt=p.alt;m.src='img/'+p.file;s.textContent=p.type;b.appendChild(m);b.appendChild(s);
+    b.onclick=function(){set=[x].concat(g.filter(function(y){return y!==x}));groups.forEach(function(q){if(q!==g)set=set.concat(q)});show(0);d.showModal()};li.appendChild(b);range.appendChild(li);return li;
   }
   pick.forEach(function(x,k){
-    var b=tile(x,range,true).firstChild;
+    var b=tile(x,groups[k]).firstChild;
     /* top edge of the slice: the ridge height at that spot */
     b.style.setProperty('--t',topOf(k)+'%');b.style.setProperty('--p',PHOTOS[x].focus+'%');
   });
-  if(n>SLOTS){
-    document.getElementById('wall').hidden=false;
-    PHOTOS.forEach(function(p,x){if(pick.indexOf(x)<0)tile(x,document.getElementById('wall'),false).style.setProperty('--r',(p.w/p.h).toFixed(3))});
-  }
   /* photo map */
   var dots=[];
   if(window.L&&window.OUTLINES){
